@@ -11,7 +11,7 @@ Run this suite first for changes to the current client. Use a Windows checkout w
 .\tools\Package-Studio.ps1 -UseBuilt
 ```
 
-The package step takes only the Studio executable and seven allowlisted documents including the acknowledgments, checks contents after extraction, and compares a hidden offline render with the local build. It leaves a Windows ZIP and checksum in `release/`. To keep an earlier build, give the next run a fresh `-OutputDirectory`. Without `-UseBuilt` it compiles and tests first. This checks startup in demo mode, not sign-in on another PC.
+The package step takes only the Studio executable and seven allowlisted documents including the acknowledgments, checks contents after extraction, and compares a hidden offline render with the local build. If the first PNGs differ, it renders the original and extracted programs again with the same working directory, requiring matching dimensions and every decoded pixel to agree. It leaves a Windows ZIP and checksum in `release/`. To keep an earlier build, give the next run a fresh `-OutputDirectory`. Without `-UseBuilt` it compiles and tests first. This checks startup in demo mode, not sign-in on another PC.
 
 The routine suite checks message routing, history anchors, drafts, local file controls, switching, queueing, project identity, manual progress, gallery entries and other UI state. Its local timing covers cached synthetic views and layout. Timing varies by machine. It excludes history fetches, model responses and visible input latency. See [test levels](../docs/studio.md#test-levels) for optional isolated client tests.
 

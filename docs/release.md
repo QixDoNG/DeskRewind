@@ -6,6 +6,7 @@
 
 ## Inside the workspace / 工作台亮点
 
+- **Write first, send when ready / 回车换行，写完再发** · Enter adds a line, Ctrl + Enter sends and Ctrl + Shift + Enter queues a follow-up while a task runs. 直接在输入框里分段写完整个问题，无需先去记事本打草稿。按 Enter 换行，Ctrl + Enter 发送，任务进行中可按 Ctrl + Shift + Enter 排队。
 - **’90s desktop / 九十年代桌面** · Beveled buttons, colored tabs and pixel icons. 立体按钮、彩色标签和像素图标。
 - **Compact sidebar / 紧凑左栏** · Preview five chats per project, expand the rest or search by title. 每个项目先看五条，按需展开，按标题搜索。
 - **Optional pixel office / 可收起的像素办公室** · Desks sit together by project. Spot a busy worker, a question sign or a green check, then click to return. 同项目的工位并排，动画、问号牌和绿勾提醒你谁在工作、谁需要回应、谁已完成。点工位返回对话，收起后仍能用编号标签切换。

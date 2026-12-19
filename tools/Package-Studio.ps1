@@ -53,11 +53,41 @@ foreach($name in $files.Keys){
     $dst=(Get-FileHash -LiteralPath (Join-Path $clean $name) -Algorithm SHA256).Hash
     if($src -ne $dst){throw "Extracted file differs: $name"}
 }
+function Export-OfflinePreview([string]$program,[string]$file){
+    $process=Start-Process -FilePath $program -ArgumentList @('--render-demo',('"'+$file+'"')) -WorkingDirectory $clean -WindowStyle Hidden -PassThru -Wait
+    if($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $file)){throw 'Application failed the offline render'}
+}
 $png=Join-Path $check 'unpacked.png'
-$process=Start-Process -FilePath "$clean\DeskRewind-Studio.exe" -ArgumentList @('--render-demo',('"'+$png+'"')) -WorkingDirectory $clean -WindowStyle Hidden -PassThru -Wait
-if($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $png)){throw 'Extracted application failed the offline render'}
+Export-OfflinePreview "$clean\DeskRewind-Studio.exe" $png
 $preview=Join-Path $build 'studio.png'
-if((Get-FileHash -LiteralPath $png).Hash -ne (Get-FileHash -LiteralPath $preview).Hash){throw 'Extracted application rendered a different preview'}
+if((Get-FileHash -LiteralPath $png).Hash -ne (Get-FileHash -LiteralPath $preview).Hash){
+    # A first WPF render can differ on a fresh Windows runner. Compare the exact
+    # binaries side by side with the same working directory and a warm font cache.
+    Write-Output 'Initial PNGs differ. Checking a fresh build/extracted pair under matching conditions.'
+    $left=Join-Path $check 'build-paired.png'
+    $right=Join-Path $check 'extracted-paired.png'
+    Export-OfflinePreview $binary $left
+    Export-OfflinePreview "$clean\DeskRewind-Studio.exe" $right
+    if((Get-FileHash -LiteralPath $left).Hash -ne (Get-FileHash -LiteralPath $right).Hash){
+        # Compare decoded pixels, not optional PNG metadata or compression.
+        Add-Type -AssemblyName System.Drawing
+        $a=[Drawing.Bitmap]::new($left)
+        try{
+            $b=[Drawing.Bitmap]::new($right)
+            try{
+                if($a.Width -ne $b.Width -or $a.Height -ne $b.Height){throw 'Paired render dimensions differ'}
+                for($y=0;$y -lt $a.Height;$y++){
+                    for($x=0;$x -lt $a.Width;$x++){
+                        if($a.GetPixel($x,$y).ToArgb() -ne $b.GetPixel($x,$y).ToArgb()){
+                            throw "Extracted preview differs at pixel ($x,$y) on the paired render"
+                        }
+                    }
+                }
+            }finally{$b.Dispose()}
+        }finally{$a.Dispose()}
+    }
+    Write-Output 'PASS paired offline previews match.'
+}
 [IO.File]::Copy($trial,$zip,$false)
 $hash=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText($hashFile,"$hash  $base"+[Environment]::NewLine,[Text.Encoding]::ASCII)

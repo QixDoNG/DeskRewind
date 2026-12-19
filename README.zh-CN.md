@@ -6,6 +6,8 @@
 
 设计意见写到一半，切去看代码跑得怎么样，再回来接着写。DeskRewind Studio 在 Windows 上可以同时打开 6 条本机 Codex 对话。切回已载入的对话时，直接显示原来的内容，保留你读到的位置和没写完的草稿。
 
+**回车换行，写完再发。** 像用记事本一样，直接在对话框里分段写背景、列修改清单，按 **Enter** 换行，整段写好后再点「发送」或按 **Ctrl + Enter**。不用为了防止误发，先开一个 TXT 文件打草稿。任务还在跑时，按 **Ctrl + Shift + Enter** 可以把下一条问题排队。
+
 **[下载 Windows 版](https://github.com/QixDoNG/DeskRewind/releases)** · **Windows 10 / 11** · **中文界面** · **0.4.14 公开预览版** · [MIT 许可](LICENSE)
 
 ![从 1 号工位切到正在处理动效的 3 号工位和已完成场景的 4 号工位，再回到原来的草稿](docs/switch.gif)

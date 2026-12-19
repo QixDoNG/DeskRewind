@@ -6,6 +6,8 @@
 
 DeskRewind Studio keeps up to six local Codex conversations open on Windows. Switch back to a loaded chat without fetching its history again. Your reading position and unfinished message stay with that chat.
 
+**Enter adds a new line. Ctrl + Enter sends.** Write the whole question in the chat box, including a list of changes or a few paragraphs of context. No need to draft in Notepad to avoid sending halfway through. While a task runs, **Ctrl + Shift + Enter** queues a follow-up.
+
 **[Download for Windows](https://github.com/QixDoNG/DeskRewind/releases)** · **Windows 10 / 11** · **Chinese interface** · **0.4.14 public preview** · [MIT](LICENSE)
 
 ![A draft in tab 1 survives a visit to a running animation task and a finished scene review. The user returns and completes the sentence.](docs/switch.gif)
