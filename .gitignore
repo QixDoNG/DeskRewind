@@ -1,0 +1,16 @@
+/build/
+/out/
+/release/
+.vs/
+*.user
+*.suo
+*.pfx
+*.snk
+*.log
+*.tmp
+*.zip
+Thumbs.db
+.DS_Store
+workspace.xml
+.env*
+!.env.example

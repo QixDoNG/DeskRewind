@@ -1,0 +1,277 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="#D7D8D5" TextElement.Foreground="#26273A" TextElement.FontFamily="Microsoft YaHei UI" TextElement.FontSize="14" UseLayoutRounding="True">
+ <Grid.Resources>
+  <ControlTemplate x:Key="Raised" TargetType="Button">
+   <Border BorderBrush="#393D47" BorderThickness="0,0,1,1" Background="{TemplateBinding Background}">
+    <Border x:Name="Lit" BorderThickness="1,1,0,0" BorderBrush="White">
+     <Border x:Name="Shade" BorderThickness="0,0,1,1" BorderBrush="#878A93" Padding="{TemplateBinding Padding}">
+      <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="False"/>
+     </Border>
+    </Border>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Lit" Property="Background" Value="#27FFFFFF"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Lit" Property="BorderBrush" Value="#555866"/><Setter TargetName="Shade" Property="BorderBrush" Value="White"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".52"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate>
+  <Style TargetType="Button">
+   <Setter Property="Padding" Value="10,6"/><Setter Property="Background" Value="#DBDCD9"/><Setter Property="Foreground" Value="#222842"/><Setter Property="FontSize" Value="13"/>
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Template" Value="{StaticResource Raised}"/>
+  </Style>
+  <ControlTemplate x:Key="Flat" TargetType="Button">
+   <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="False"/>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".76"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".57"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".52"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate>
+  <LinearGradientBrush x:Key="Marine" StartPoint="0,0" EndPoint="1,0"><GradientStop Offset="0" Color="#101A73"/><GradientStop Offset="1" Color="#147B9E"/></LinearGradientBrush>
+  <Style TargetType="TextBox"><Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="Transparent"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Foreground" Value="#26273A"/><Setter Property="CaretBrush" Value="#5340DB"/><Setter Property="SelectionBrush" Value="#8F82FE"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+ </Grid.Resources>
+ <Grid.ColumnDefinitions><ColumnDefinition Width="264"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+ <Border Background="#D7D8D5" BorderBrush="#868987" BorderThickness="0,0,2,0">
+  <DockPanel Margin="7,7,7,6">
+   <StackPanel DockPanel.Dock="Top">
+    <DockPanel Background="{StaticResource Marine}" Height="42">
+     <Image Name="Logo" Width="32" Height="32" Margin="6,0,0,0" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+     <TextBlock DockPanel.Dock="Right" Text="v0.4.14" FontFamily="Consolas" Foreground="#D2F6FF" FontSize="12" VerticalAlignment="Center" Margin="0,0,9,0"/>
+     <TextBlock Text="DeskRewind" Foreground="White" FontSize="19" FontWeight="Bold" FontFamily="Tahoma" VerticalAlignment="Center" Margin="6,0,0,0"/>
+    </DockPanel>
+    <DockPanel Margin="0,7,0,6" Height="37">
+     <Button Name="Dot" DockPanel.Dock="Right" Width="79" Margin="5,0,0,0" Background="#FFF2BA" Foreground="#292651" FontFamily="Tahoma" FontWeight="Bold" FontSize="14" Content="●  Dot" ToolTip="打开 Dot 快问"/>
+     <Button Name="New" FontWeight="Bold" Content="＋  新建对话" ToolTip="直接开始，无需选择文件夹"/>
+    </DockPanel>
+    <Button Name="ProgressButton" Background="#DDEBFF" Foreground="#142F74" HorizontalContentAlignment="Stretch" Margin="0,0,0,6" Height="35" Padding="9,2" ToolTip="查看项目、提醒和成就墙    Ctrl + G" AutomationProperties.Name="项目总览" AutomationProperties.AcceleratorKey="Ctrl+G">
+     <DockPanel>
+      <TextBlock Name="ProgressKey" DockPanel.Dock="Right" Text="Ctrl + G" FontSize="12" Foreground="#465F83" VerticalAlignment="Center"/>
+      <TextBlock Text="&#xE9D5;" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" FontSize="16" VerticalAlignment="Center"/>
+      <TextBlock Name="FocusBadge" DockPanel.Dock="Right" Visibility="Collapsed" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" Padding="5,2" Background="#FFE2A1" Foreground="#743708" FontWeight="Bold"/>
+      <TextBlock Text="项目总览" FontSize="14" FontWeight="Bold"/>
+     </DockPanel>
+    </Button>
+    <Border Background="White" BorderThickness="2,2,1,1" BorderBrush="#85878B">
+     <DockPanel Height="30" Margin="8,0,3,0">
+      <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE721;" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="#525362"/>
+      <Button DockPanel.Dock="Right" Name="Clear" Template="{StaticResource Flat}" Background="Transparent" Content="×" Padding="5,1" FontSize="16" Foreground="#656575"/>
+      <Grid><TextBlock Name="Hint" Text="搜索对话    Ctrl + K" FontSize="13" Foreground="#787984" VerticalAlignment="Center" Margin="2,0,0,0"/><TextBox Name="Search" FontSize="13"/></Grid>
+     </DockPanel>
+    </Border>
+    <DockPanel Margin="0,8,0,0" Height="30">
+     <Button Name="Refresh" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" Padding="8,4" ToolTip="重新加载项目和对话"/>
+     <Button Name="Projects" FontWeight="SemiBold" Content="项目" Padding="12,3"/>
+     <Button Name="Recents" Content="最近" Padding="12,3"/>
+     <TextBlock Name="Count" Foreground="#484D5A" FontSize="11" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center"/>
+    </DockPanel>
+   </StackPanel>
+   <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="#E0E0EB" Padding="0,6,0,0">
+    <StackPanel>
+     <Border Background="White" BorderThickness="1" BorderBrush="#909392" Padding="9,4,9,5" Margin="0,0,0,4">
+      <StackPanel>
+       <DockPanel>
+        <Button Name="QuotaRefresh" Template="{StaticResource Flat}" Background="White" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" ToolTip="刷新剩余额度" Foreground="#69658E" Padding="6,6" FontSize="12"/>
+        <Button Name="QuotaDetails" Template="{StaticResource Flat}" Background="White" HorizontalContentAlignment="Left" Content="剩余额度   ›" Padding="0,3" FontSize="13" Foreground="#414059" FontWeight="SemiBold" ToolTip="查看各额度窗口、重置时间与积分"/>
+       </DockPanel>
+       <StackPanel Name="QuotaRows"/>
+       <TextBlock Name="QuotaStamp" Text="等待读取" FontSize="11.5" Foreground="#787990" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+     </Border>
+     <DockPanel Name="CompatibilityRow" Background="#F1F1EF" Margin="0,0,0,4" Height="27">
+      <Button Name="CompatibilityRefresh" DockPanel.Dock="Right" ToolTip="立即复查官方更新和本机兼容性" FontFamily="Segoe MDL2 Assets" FontSize="12" Content="&#xE72C;" Padding="8,3"/>
+      <Button Name="CompatibilityDetails" Template="{StaticResource Flat}" Background="Transparent" Padding="7,2,3,2" HorizontalContentAlignment="Stretch">
+       <DockPanel>
+        <Border Name="CompatibilityLamp" Width="8" Height="8" VerticalAlignment="Center" Background="#777E8C" BorderBrush="#463F4D" BorderThickness="1" Margin="0,0,6,0"/>
+        <TextBlock Text="兼容检查" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Foreground="#242E4B"/>
+        <TextBlock Name="CompatibilityLabel" Text="尚未检查" TextTrimming="CharacterEllipsis" FontSize="11.5" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,5,0"/>
+       </DockPanel>
+      </Button>
+     </DockPanel>
+     <Button Name="Details" HorizontalContentAlignment="Stretch" Padding="6,5">
+      <DockPanel>
+       <Ellipse Width="9" Height="9" Name="LED" Fill="#C49B3D" Margin="0,0,9,0"/>
+       <TextBlock Name="Account" Text="正在连接本机 Codex" FontWeight="SemiBold"/>
+       <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#88899F"/>
+      </DockPanel>
+     </Button>
+     <TextBlock Name="Health" Foreground="#77778C" FontSize="11" Margin="6,3,0,0" Text="读取本机配置…" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+   </Border>
+   <ScrollViewer Name="ProjectScroll" BorderThickness="2,2,1,1" BorderBrush="#898E95" Background="White" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="Library"/></ScrollViewer>
+  </DockPanel>
+ </Border>
+ <DockPanel Grid.Column="1" Name="ConversationPane" LastChildFill="True">
+  <Border DockPanel.Dock="Top" BorderThickness="0">
+   <UniformGrid Name="Tabs" Rows="1" Height="47" Margin="0,0,0,0"/>
+  </Border>
+  <Grid Name="Teams" DockPanel.Dock="Top" Height="24" Margin="0,0,0,2"/>
+  <UniformGrid DockPanel.Dock="Top" Name="Room" Rows="1" Height="126" Margin="0,0,0,3" ClipToBounds="True" Background="Transparent"/>
+  <Border DockPanel.Dock="Top" Background="#FFF2C0" Name="Notices" Padding="6,2" Margin="6,0,6,3" Visibility="Collapsed"><WrapPanel Name="Inbox"/></Border>
+  <Border DockPanel.Dock="Top" Background="{StaticResource Marine}" Padding="12,6,7,6" Margin="7,0,7,0">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+     <Button Name="OpenFolder" Padding="9,5" Margin="0,0,8,0" Background="#FFF3D9" Foreground="#734916"
+             AutomationProperties.Name="打开工作文件夹" AutomationProperties.AcceleratorKey="Ctrl+O"
+             ToolTipService.ShowOnDisabled="True" ToolTipService.InitialShowDelay="300">
+      <StackPanel Orientation="Horizontal">
+       <Grid Width="18" Height="16" Margin="0,0,6,0" VerticalAlignment="Center">
+        <Path Fill="#E49A2E" Data="M0,3 Q0,1 2,1 L6,1 8,3 14,3 Q16,3 16,5 L16,13 0,13 Z"/>
+        <Path Fill="#FFFCED" Data="M2,5 L15,5 15,9 2,9 Z"/>
+        <Path Fill="#FFC75B" Stroke="#D99322" StrokeThickness="0.8" Data="M0.5,13.5 L2.5,6.5 17.5,6.5 15.5,13.5 Q15,15 13.5,15 L2,15 Q0.5,15 0.5,13.5Z"/>
+       </Grid>
+       <TextBlock Name="FolderAction" Text="打开文件夹" FontWeight="SemiBold"/>
+      </StackPanel>
+     </Button>
+     <Button Name="Office" Content="像素办公室" Background="#DBDCD9" Foreground="#1D2E5D" Margin="0,0,8,0"/>
+     <Button Name="Older" Content="加载上文" Background="#F5F5FA"/>
+     <Button Name="Stop" Content="停止" Background="#FFD8CF" Foreground="#832622" Margin="6,0,0,0" Visibility="Collapsed"/>
+     <Button Name="Sync" Content="重新读取" Margin="6,0,0,0" ToolTip="重新从本机读取对话"/>
+     <Button Name="Customize" Content="•••" ToolTip="工位名称、颜色或收起" FontWeight="Bold" Padding="10,6"/>
+    </StackPanel>
+    <StackPanel>
+     <TextBlock Name="Headline" Foreground="White" FontSize="16" FontWeight="Bold" Text="我的工作台" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Name="Context" FontSize="12" Foreground="#D2EDFF" Text="本机 Codex" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <StackPanel DockPanel.Dock="Bottom" Margin="8,5,8,6">
+   <StackPanel Name="QueueBar" Visibility="Collapsed"/>
+   <Grid Name="DraftOptions" Visibility="Collapsed" Margin="0,0,0,6">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="3*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="4*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock Text="标题" Margin="5,0,7,0" FontSize="13" VerticalAlignment="Center"/>
+    <Border Grid.Column="1" Background="White" BorderBrush="#626568" BorderThickness="1,1,0,0" Padding="5,2">
+     <Grid>
+      <TextBlock Name="TitleHint" Text="选填，默认用首句" FontSize="12" Foreground="#76787D" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      <TextBox Name="DraftTitle" AutomationProperties.Name="本地标题（选填）" FontSize="13" MaxLength="60" ToolTip="设置对话的本地标题，新建的文件夹也会采用这个名称。"/>
+     </Grid>
+    </Border>
+    <TextBlock Grid.Column="2" Name="PathLabel" Text="新建到" Margin="12,0,6,0" VerticalAlignment="Center" FontSize="13"/>
+    <Button Grid.Column="3" Name="ParentFolder" Padding="6,4" HorizontalContentAlignment="Stretch" ToolTipService.ShowOnDisabled="True">
+     <DockPanel><TextBlock DockPanel.Dock="Right" Text=" …"/><TextBlock Name="ParentText" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></DockPanel>
+    </Button>
+    <Button Grid.Column="4" Name="SaveParent" Content="设为默认" Margin="5,0,0,0" Padding="7,4"/>
+   </Grid>
+   <Grid Name="Composer">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Name="EffortPanel" Background="#D6D7D4" BorderBrush="#878C90" BorderThickness="1" Margin="0,0,7,0">
+     <StackPanel VerticalAlignment="Center" Margin="0,4">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+       <Border BorderBrush="White" BorderThickness="0,0,1,1" VerticalAlignment="Center" Margin="0,0,4,0">
+        <Border Background="#474B4D" Padding="1">
+         <Border Name="EffortLamp" Width="8" Height="7" Background="#858987" BorderThickness="1" BorderBrush="#373B3E">
+          <Rectangle Width="3" Height="2" Fill="#ADFFFFFF" VerticalAlignment="Top" HorizontalAlignment="Left"/>
+         </Border>
+        </Border>
+       </Border>
+       <TextBlock Name="EffortTitle" FontSize="11.5" Foreground="#252C51" Text="思考强度"/>
+      </StackPanel>
+      <Border Name="DialHost" Width="58" Height="54" Margin="0,0,0,0" HorizontalAlignment="Center"/>
+      <Button Name="EffortChoice" FontSize="13" FontWeight="Bold" Foreground="#101A73" Content="自动  ▾" Padding="2,2" Margin="5,0"/>
+     </StackPanel>
+    </Border>
+    <DockPanel Grid.Column="1">
+     <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" Height="33">
+      <Button Name="Submit" DockPanel.Dock="Right" MinWidth="106" Background="#555C6A" Foreground="White" FontWeight="Bold" FontSize="14" Content="发送   ↑" Padding="17,4" Margin="8,0,0,0"/>
+      <Button Name="Enqueue" Content="排队" Padding="10,4" Background="#EAEAE7" Foreground="#646B78" ToolTip="当前任务成功后发送    Ctrl + Shift + Enter"/>
+      <Button Name="Mention" Content="@" FontSize="15" FontWeight="Bold" Foreground="#133D81" Padding="8,3" Margin="7,0,0,0" ToolTip="引用文件、技能、应用或插件"/>
+      <Button Name="Chrome" Content="Chrome ▾" FontSize="12" Padding="6,4" Margin="6,0,0,0" Foreground="#184942" ToolTip="引用已安装的 Chrome 插件，或在官方客户端继续"/>
+      <Button Name="Attach" Content="＋ 图片" Padding="8,4" Margin="7,0,0,0" ToolTip="选图片或在输入区按 Ctrl + V 粘贴截图"/>
+      <Button Name="Models" Content="跟随本机  ⌄" Padding="9,4" Margin="7,0,0,0" MaxWidth="173"/>
+      <TextBlock Name="ComposerNote" Text="Ctrl + Enter 发送" FontSize="12" Margin="10,0,0,0" Foreground="#555A62" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+     <Grid>
+     <Border BorderBrush="#737580" BorderThickness="2,2,1,1" Background="White" Padding="9,6">
+      <DockPanel>
+       <Button DockPanel.Dock="Top" Name="Attachment" Visibility="Collapsed" HorizontalAlignment="Left" Padding="7,4" Foreground="#1D3982" Background="#E6F1FC"/>
+       <Grid>
+        <TextBlock Name="Placeholder" Text="给 Codex 发消息…     @ 引用    Ctrl + V 粘贴截图" Foreground="#777E8C" Margin="3,3,0,0"/>
+        <TextBox Name="Draft" TextWrapping="Wrap" MinHeight="48" MaxHeight="126" FontSize="15" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" VerticalContentAlignment="Top"/>
+       </Grid>
+      </DockPanel>
+     </Border>
+     <Border Name="EffortOutline" IsHitTestVisible="False" BorderThickness="5,2,2,2"/>
+     </Grid>
+    </DockPanel>
+   </Grid>
+   <Border BorderBrush="#A1A3A2" BorderThickness="1,1,0,0" Margin="0,6,0,0">
+    <DockPanel>
+     <Border Name="EffortWarning" DockPanel.Dock="Right" Visibility="Collapsed" IsHitTestVisible="False" BorderThickness="1" Padding="7,0">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Grid Width="14" Height="13" Margin="0,0,5,0">
+        <Path Name="EffortTriangle" Data="M 7,0 L 14,13 0,13 Z"/>
+        <Path Fill="White" Data="M 6,4 h 2 v 4 h -2 Z M 6,9 h 2 v 2 h -2 Z"/>
+       </Grid>
+       <TextBlock Name="EffortWarningText" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Border>
+     <TextBlock Name="Footer" Text="正在连接…" FontSize="11.5" Foreground="#454965" TextTrimming="CharacterEllipsis" Margin="5,3,2,0"/>
+    </DockPanel>
+   </Border>
+  </StackPanel>
+  <Border BorderBrush="#787C87" BorderThickness="2,2,1,1" Margin="7,0,7,0" Background="White">
+   <Border Name="Body" Margin="11,0,4,0" Background="White"/>
+  </Border>
+ </DockPanel>
+ <DockPanel Grid.Column="1" Name="ProgressPage" Visibility="Collapsed" Background="#D7D8D5" Margin="7,7,7,6" LastChildFill="True">
+  <DockPanel DockPanel.Dock="Top" Background="{StaticResource Marine}" Height="48">
+   <Button Name="ProgressBack" DockPanel.Dock="Right" Margin="0,7,9,7" Content="返回工作台  Esc" Padding="10,2"/>
+   <TextBlock Text="工程总览" FontSize="13" Foreground="#D2E9FF" VerticalAlignment="Center" Margin="15,0,10,0"/>
+   <Button Name="ProgressMode" DockPanel.Dock="Right" Margin="0,7,7,7" Content="对话状态" Padding="10,2"/>
+   <Button Name="WallButton" DockPanel.Dock="Right" Margin="0,7,7,7" Background="#FFE5A7" Foreground="#63370E" Content="★ 成就墙" Padding="11,2" FontWeight="Bold"/>
+   <TextBlock Name="ProgressTitle" Text="/   项目进度" FontSize="17" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+  </DockPanel>
+  <Grid>
+  <DockPanel Name="FocusPane">
+   <DockPanel DockPanel.Dock="Top" Margin="0,10,0,8">
+    <Button Name="ChooseProject" DockPanel.Dock="Right" Content="管理项目" Foreground="White" Background="#173F86" Padding="13,6"/>
+    <Button Name="PriorityOnly" DockPanel.Dock="Right" Content="只看优先" Padding="10,6" Margin="0,0,6,0"/>
+    <TextBlock Name="FocusHeading" Margin="5,0,6,0" VerticalAlignment="Center" Foreground="#163460" FontSize="15" FontWeight="Bold"/>
+   </DockPanel>
+   <Border Name="FocusFind" DockPanel.Dock="Top" Background="White" Visibility="Collapsed" Margin="0,0,0,8" Padding="8,5" BorderBrush="#85878B" BorderThickness="2,2,1,1">
+    <DockPanel>
+     <TextBlock Text="查找项目" Foreground="#58677D" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+     <TextBox Name="FocusSearch" AutomationProperties.Name="按项目名称或目录查找"/>
+    </DockPanel>
+   </Border>
+   <TextBlock Name="FocusFoot" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="5,8,4,3" FontSize="12" Foreground="#394961"/>
+   <Border BorderBrush="#85878B" BorderThickness="2,2,1,1" Background="#F7F8FA">
+    <ScrollViewer Name="FocusScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Name="FocusList"/>
+    </ScrollViewer>
+   </Border>
+  </DockPanel>
+  <DockPanel Name="ActivityPane" Visibility="Collapsed">
+   <TextBlock Name="ActivityProject" DockPanel.Dock="Top" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="4,7,5,1" Foreground="#163460" Visibility="Collapsed"/>
+  <DockPanel DockPanel.Dock="Top" Margin="0,8,0,7">
+   <Button Name="ProgressRefresh" DockPanel.Dock="Right" Content="刷新" Padding="10,4" Margin="6,0,0,0" ToolTip="刷新本机对话索引"/>
+   <Border Background="White" BorderThickness="2,2,1,1" BorderBrush="#85878B" DockPanel.Dock="Right" Width="148">
+    <DockPanel>
+     <Button Name="ProgressClear" DockPanel.Dock="Right" Template="{StaticResource Flat}" Content="×" Background="Transparent" Foreground="#575C6D" Padding="5,1" ToolTip="清空筛选"/>
+     <Grid Margin="7,0,0,0"><TextBlock Name="ProgressHint" Text="搜项目或对话" VerticalAlignment="Center" FontSize="12" Foreground="#777E91"/><TextBox Name="ProgressSearch" FontSize="13" AutomationProperties.Name="搜项目或对话"/></Grid>
+    </DockPanel>
+   </Border>
+   <WrapPanel Name="ProgressFilters" VerticalAlignment="Center"/>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Bottom" Margin="4,5,0,0">
+   <Button DockPanel.Dock="Right" Name="ProgressMore" Content="加载更早对话" Padding="9,3" Margin="4,0,0,0"/>
+   <TextBlock Name="ProgressFooter" FontSize="12" Foreground="#3D4A60" TextWrapping="Wrap" VerticalAlignment="Center" MinHeight="18"/>
+  </DockPanel>
+  <Border Background="White" BorderThickness="2,2,1,1" BorderBrush="#838895">
+   <DockPanel>
+    <Grid DockPanel.Dock="Top" Background="#E2E5E9" Height="31" TextElement.Foreground="#405272" TextElement.FontWeight="SemiBold" TextElement.FontSize="12">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="43"/><ColumnDefinition Width="4*"/><ColumnDefinition Width="5*"/><ColumnDefinition Width="104"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
+     <TextBlock Text="★" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     <TextBlock Grid.Column="1" Text="对话 / 最近更新" VerticalAlignment="Center"/>
+     <TextBlock Grid.Column="2" Text="最近进展" VerticalAlignment="Center"/>
+     <TextBlock Grid.Column="3" Text="任务状态" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+    </Grid>
+    <ScrollViewer Name="ProgressScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Name="ProgressList"/>
+    </ScrollViewer>
+   </DockPanel>
+  </Border>
+  </DockPanel>
+  </Grid>
+ </DockPanel>
+</Grid>

@@ -1,0 +1,54 @@
+DeskRewind Studio 0.4.14    /    Windows public preview
+切换对话，思路不断。    Switch chats without losing your train of thought.
+
+中文  ·  先试一次切换
+────────────────────────────────────────────────
+1. 需要 Windows 10 或 11、.NET Framework 4.8，以及已在本机安装和登录的
+   Codex。界面为中文。Studio 沿用本机 Codex 的账号和权限。
+2. 完整解压 ZIP，双击 DeskRewind-Studio.exe。预览版没有数字签名。
+   请确认下载来源和 SHA-256。无法确认时，先不要运行。
+3. 等左下角出现账号状态。从「最近」打开一条对话，向上翻几屏，写半句话。
+4. 不用发送。点另一条对话，再按 Ctrl + 1，看看刚才的草稿和阅读位置。
+   如果已有工位，请按对应编号。首次打开历史仍需要读取。
+5. Ctrl + 1 到 6 切换工位，Ctrl + K 搜索，Ctrl + G 打开项目总览。
+   Ctrl + Enter 发送或补充，Ctrl + Shift + Enter 排队。
+
+发送可能消耗额度、执行命令和修改文件。先检查账号、模型、工作目录与权限。
+不要在两个客户端同时向同一个对话发送。退出前请等任务结束、处理队列、
+另存重要草稿。重要草稿不会随重启恢复。
+
+常见问题
+· 未找到 Codex 或未登录时，先在官方 Codex 里完成安装或登录，再重开 Studio。
+· 如提示已有窗口，请先处理旧窗口里的任务和草稿，正常退出后再开新版。
+· 浏览器与部分桌面工具依赖本机环境。需要时可交回官方客户端继续。
+· STUDIO.md 是完整使用指南。项目仓库的 Issues → New issue 可提交反馈。
+  请用虚构名称，不附真实聊天、工作路径、账号信息、日志或密钥。
+
+English  ·  Try switching before sending a message
+────────────────────────────────────────────────
+1. Use Windows 10 or 11 with .NET Framework 4.8 and an installed, signed-in
+   Codex runtime. The Studio interface is in Chinese.
+2. Extract the entire ZIP. Launch DeskRewind-Studio.exe. This preview is
+   unsigned. Verify the source and SHA-256 before running it.
+3. Open a conversation from 最近 (Recent). Scroll up, type a few words,
+   leave them unsent, and select another conversation.
+4. Press Ctrl + 1 to return to the first tab, or use its displayed number.
+   Check your reading position and draft. First-time history reads can take time.
+
+Ctrl + 1–6      Switch tabs       Ctrl + G       Project overview
+Ctrl + K        Search            Ctrl + Enter   Send or steer the active turn
+Ctrl + Shift + Enter              Queue a follow-up
+
+Check your account, model, permissions and workspace before sending. A turn
+can use quota, run commands or modify files. Avoid sending to the same chat
+from two clients. Save important drafts, review queues and let work finish
+before quitting. Unsent drafts and queued messages are held in memory only.
+
+If no runtime is detected, install or sign in to Codex and restart Studio.
+For help, open Issues → New issue in the source repository. Use examples
+with fictional data. Keep chats, paths, account details, logs and keys private.
+
+STUDIO.md    Full user guide / 使用指南
+SECURITY.md  Data handling / 数据说明
+THANKS.md    People, projects and ways to join / 致谢、灵感来源与协作邀请
+LICENSE.txt  MIT license / 许可

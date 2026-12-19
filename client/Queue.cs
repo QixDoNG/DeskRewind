@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+namespace DeskRewind
+{
+    internal sealed class QueuedMessage
+    {
+        internal string Text,Image;
+        internal Map Input;
+        internal ProjectTarget Target;
+        internal string Summary{
+            get{return (Image!=""?"[图片]  ":"")+Json.Short(Text,72);}
+        }
+    }
+
+    internal sealed partial class Chat
+    {
+        internal readonly List<QueuedMessage> Outbox=new List<QueuedMessage>();
+        internal bool HasQueue{get{return Outbox.Count!=0;}}
+        internal bool QueuePaused,QueueReady,QueuePosted,QueueConfirming;
+        internal QueuedMessage QueueSending,QueueSelection;
+    }
+
+    internal sealed partial class Studio
+    {
+        private Action<Chat,QueuedMessage> queueTestSender=null;
+        private Func<string,bool> queueImageExists=File.Exists;
+
+        private void SendOrQueue(Chat t)
+        {
+            if(t==null||t!=active||shutting||t.Sending||t.Steering)return;
+            if(Pasting(t)){Message("图片仍在读取，请稍后再发送。");return;}
+            if(!t.Live&&!t.HasQueue){Submit(t);return;}
+            if(!connected||!loggedIn||!t.Ready||t.Reading||t.External||t.Unknown){
+                Message("当前会话不可发送，草稿已保留。");return;
+            }
+            if(checkingModels||MissingModel&&t.Model==""){
+                Message("请先确认可用模型。");return;
+            }
+            string text=t.Draft.Trim(),image=t.Image;
+            if(text==""&&image==""){Message("请输入排队消息或附上图片。");return;}
+            if(image!=""&&!queueImageExists(image)){Message("附件不可用，请重新选择。");return;}
+            var item=new QueuedMessage{Text=text,Image=image,Input=TurnInput(t,text,image),Target=new ProjectTarget(t,projects)};
+            if(!t.HasQueue){t.QueuePaused=false;t.QueueReady=false;}
+            if(t.Prompts.Count!=0)t.QueuePaused=true;
+            if(image!="")DetachPaste(t);
+            t.Outbox.Add(item);
+            t.Image="";t.Draft="";t.Mentions.Clear();
+            editing=true;
+            try{Draft.Clear();}finally{editing=false;}
+            Repaint();
+            Message("已加入本工位队列，共 "+t.Outbox.Count+" 条。"+
+                (t.QueuePaused?"队列已暂停。":"前一轮成功后按顺序发送。"));
+        }
+
+        // "Ready" is a one-shot permission from a successful turn/completed.
+        // It can arrive before either turn/start or turn/steer has returned.
+        // Keep the submitted head in the list until the server accepts it.
+        private void QueueAfterTurn(Chat t,bool success)
+        {
+            if(!t.HasQueue)return;
+            if(!success||t.Prompts.Count!=0){PauseQueue(t);return;}
+            if(t.QueuePaused)return;
+            t.QueueReady=true;
+            ScheduleQueue(t);
+        }
+        private void QueueAfterSubmit(Chat t,QueuedMessage queued,bool accepted)
+        {
+            if(queued!=null){
+                if(t.QueueSending!=queued)return;
+                t.QueueSending=null;
+                if(accepted){
+                    t.Outbox.Remove(queued);
+                    if(t.QueueSelection==queued)t.QueueSelection=null;
+                }
+            }
+            if(!t.HasQueue){ResetQueue(t);return;}
+            if(!accepted){PauseQueue(t);return;}
+            ScheduleQueue(t);
+        }
+        private static void ResetQueue(Chat t)
+        {
+            t.QueueSelection=null;t.QueueReady=false;t.QueuePaused=false;
+        }
+        private void ResumeAfterSteer(Chat t){ScheduleQueue(t);}
+        private void PauseQueue(Chat t)
+        {
+            t.QueueReady=false;t.QueuePaused=t.HasQueue;
+            if(!shutting&&active==t)DrawQueue(t);
+        }
+        private bool QueueAvailable(Chat t)
+        {
+            Chat owner;
+            return !shutting&&connected&&loggedIn&&t.Attached&&t.Ready&&!t.Unknown&&!t.External&&
+                !t.Reading&&t.Prompts.Count==0&&!checkingModels&&!Pasting(t)&&tabs.Contains(t)&&
+                catalog.TryGetValue(t.Id,out owner)&&owner==t;
+        }
+        private void ResumeQueue(Chat t)
+        {
+            if(!t.HasQueue||!t.QueuePaused||t.Sending||t.Steering||t.QueueSending!=null)return;
+            if(!QueueAvailable(t)){
+                Message("请先检查连接、任务状态和待处理请求，再继续队列。");return;
+            }
+            t.QueuePaused=false;t.QueueReady=!t.Live;
+            ScheduleQueue(t);Repaint();
+        }
+        private static bool Dispatchable(Chat t)
+        {
+            return t.HasQueue&&t.QueueReady&&!t.QueuePaused&&!t.QueueConfirming&&
+                !t.Sending&&!t.Steering&&!t.Live&&t.QueueSending==null;
+        }
+        private void ScheduleQueue(Chat t)
+        {
+            if(shutting||t.QueuePosted||!Dispatchable(t))return;
+            t.QueuePosted=true;
+            Root.Dispatcher.BeginInvoke(DispatcherPriority.Background,new Action(delegate{
+                t.QueuePosted=false;
+                if(shutting||!Dispatchable(t))return;
+                var item=t.Outbox[0];
+                if(item.Target==null||!item.Target.Current(t,projects)){
+                    PauseQueue(t);
+                    if(active==t)Message("项目或目录已变化，队列已暂停。请撤回并核对消息。");
+                    else t.Notice="核对项目";
+                    Repaint();return;
+                }
+                if(!QueueAvailable(t)||item.Input.S("threadId")!=t.Id||
+                    (item.Image!=""&&!queueImageExists(item.Image))){
+                    PauseQueue(t);
+                    if(active==t)Message("队列已暂停，请检查会话、连接和图片附件。");
+                    else t.Notice="队列已暂停";
+                    Repaint();return;
+                }
+                t.QueueReady=false;t.QueueSending=item;
+                if(preview){
+                    if(queueTestSender!=null)queueTestSender(t,item);
+                }else Submit(t,item);
+                // A synchronous refusal (for example a moved file) has no
+                // asynchronous finally block. Preserve the pending head.
+                if(t.QueueSending==item&&!t.Sending)QueueAfterSubmit(t,item,false);
+            }));
+        }
+
+        private void RemovePending(Chat t,QueuedMessage item)
+        {
+            if(t.QueueSending==item||!t.Outbox.Remove(item))return;
+            DiscardQueuedPaste(item.Image);
+            if(t.QueueSelection==item)t.QueueSelection=null;
+            if(!t.HasQueue)ResetQueue(t);
+            Repaint();
+        }
+        private void ConfirmRemovePending(Chat t,QueuedMessage item)
+        {
+            if(active!=t||t.QueueSending==item||!t.Outbox.Contains(item)||preview)return;
+            t.QueueConfirming=true;
+            try{
+                var result=MessageBox.Show(window,"移除这条排队消息和它的附件？输入框里的草稿将保留。\n\n"+item.Summary,
+                    "移除排队消息",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No);
+                if(result==MessageBoxResult.Yes)RemovePending(t,item);
+            }finally{t.QueueConfirming=false;ScheduleQueue(t);}
+        }
+        private void InspectPending(Chat t,QueuedMessage item)
+        {
+            if(active!=t||!t.Outbox.Contains(item)||preview)return;
+            string model=item.Input.S("model"),effort=item.Input.S("effort");
+            string info=(model==""?"跟随会话":model)+(effort==""?"":"    ·    "+effort)+
+                (item.Image==""?"":"\n图片    "+item.Image);
+            var content=new TextBox{Text=info+"\n\n"+item.Text,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,
+                VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(12),FontSize=14};
+            var dialog=new Window{Owner=window,Title="排队消息  ·  "+Label(t),Width=490,Height=310,
+                WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=content,ShowInTaskbar=false};
+            dialog.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
+                if(e.Key==System.Windows.Input.Key.Escape)dialog.Close();
+            };
+            dialog.ShowDialog();
+        }
+        private void DrawQueue(Chat t)
+        {
+            var bar=Ui<StackPanel>("QueueBar");bar.Children.Clear();
+            Display(bar,t!=null&&t.HasQueue);
+            if(t==null||!t.HasQueue)return;
+            int i=Math.Max(0,t.Outbox.IndexOf(t.QueueSelection)),n=t.Outbox.Count;
+            var item=t.Outbox[i];
+            var row=new DockPanel{Margin=new Thickness(5,4,5,4)};
+            var state=Text((t.QueuePaused?"已暂停":t.QueueSending==null?"待发送":"发送中")+"  "+(i+1)+"/"+n,
+                12,t.QueuePaused?"#8D3816":"#123F62");
+            state.FontWeight=FontWeights.Bold;state.Margin=new Thickness(4,0,6,0);row.Children.Add(state);
+            Func<string,Action,Button> add=delegate(string label,Action action){
+                var b=ButtonFor(label,action);b.Padding=new Thickness(8,4,8,4);b.Margin=new Thickness(3,0,0,0);
+                b.FontSize=12;b.Foreground=Paint("#202430");b.Background=Paint("#E6E6E4");
+                DockPanel.SetDock(b,Dock.Right);row.Children.Add(b);return b;
+            };
+            add(t.QueuePaused?"继续":"暂停",delegate{
+                if(t.QueuePaused)ResumeQueue(t);else{PauseQueue(t);Repaint();}
+            }).IsEnabled=t.QueueSending==null;
+            add("移除",()=>ConfirmRemovePending(t,item)).IsEnabled=t.QueueSending!=item;
+            add("查看",()=>InspectPending(t,item));
+            if(n>1){
+                add("▶",delegate{t.QueueSelection=t.Outbox[(i+1)%n];DrawQueue(t);}).ToolTip="下一条";
+                add("◀",delegate{t.QueueSelection=t.Outbox[(i+n-1)%n];DrawQueue(t);}).ToolTip="上一条";
+            }
+            // A queued turn keeps its own effort, even after the dial moves.
+            string saved=item.Input.S("effort");
+            if(saved!=""){
+                int signal=SignalLevel(new string[0],saved);
+                var label=Text(EffortName(saved),12,"#FFFFFF");
+                label.FontWeight=FontWeights.Bold;
+                row.Children.Add(new Border{Background=EffortColor(saved,signal),Child=label,
+                    Padding=new Thickness(5,1,5,1),VerticalAlignment=VerticalAlignment.Center,ToolTip="入队时的思考强度    "+saved});
+            }
+            var caption=Text(item.Summary,12.5,"#252A37");caption.Margin=new Thickness(7,0,4,0);
+            row.Children.Add(new Border{Background=Paint("#F7F7F4"),BorderBrush=Paint("#8C9298"),
+                BorderThickness=new Thickness(1,1,0,0),Child=caption});
+            bar.Children.Add(new Border{Child=row,Background=Paint("#D5D6D5"),BorderBrush=Paint("#7C8184"),
+                BorderThickness=new Thickness(0,0,1,1),Margin=new Thickness(0,0,0,5)});
+        }
+    }
+}
