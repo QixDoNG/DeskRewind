@@ -8,23 +8,23 @@ DeskRewind Studio keeps up to six local Codex conversations open on Windows. Swi
 
 **Enter adds a new line. Ctrl + Enter sends.** Write the whole question in the chat box, including a list of changes or a few paragraphs of context. No need to draft in Notepad to avoid sending halfway through. While a task runs, **Ctrl + Shift + Enter** queues a follow-up.
 
-**[Download for Windows](https://github.com/QixDoNG/DeskRewind/releases)** · **Windows 10 / 11** · **Chinese interface** · **0.4.14 public preview** · [MIT](LICENSE)
+**[Download for Windows](https://github.com/QixDoNG/DeskRewind/releases)** · **Windows 10 / 11** · **Chinese UI in v0.4.14** · **0.4.14 public preview** · [MIT](LICENSE)
 
-![A draft in tab 1 survives a visit to a running animation task and a finished scene review. The user returns and completes the sentence.](docs/switch.gif)
+![A draft in tab 1 survives a visit to a running animation task and a finished scene review. The user returns and completes the sentence.](docs/switch-en.gif)
 
-*Watch the unfinished sentence in tab 1. The demo visits tabs 3 and 4, then finishes that same sentence. This is a scripted, off-screen rendering of Studio with fictional data. The timing illustrates the interaction. [Static screenshot](docs/studio.png)*
+*Watch the draft in tab 1 as you visit tabs 3 and 4. These English previews use a demo build and fictional conversations. The animation is scripted. The current download has a Chinese interface. [View the full English preview](docs/studio-en.png).*
 
 ## Find a chat, check its progress and see what you’re about to send
 
-- **A ’90s desktop.** Beveled buttons, a folder tree, numbered color tabs and pixel icons give the [full workspace](docs/studio.png) a familiar feel.
+- **A ’90s desktop.** Beveled buttons, a folder tree, numbered color tabs and pixel icons give the [full workspace](docs/studio-en.png) a familiar feel.
 - **A compact conversation sidebar.** Each project shows up to five chats at first. Expand the rest, start a chat with the **+** beside the project or press **Ctrl + K** to search by title.
 - **A pixel office you can hide.** Desks from the same project sit together under a colored strip with the project name and team size. Workers animate while busy, doze when idle, hold up a question mark when something needs attention and wave with a green check when done. Click a desk to jump to its chat. Hide the office to pause animation and make room for your work. Numbered tabs and shortcuts stay available.
 
 ![Five pixel desks. The second worker needs attention, the third is busy and the fourth has finished.](docs/office.png)
 
-**The reasoning effort dial** sits next to the message box. Scroll, click a tick or drag the pointer to choose a level. The dial, indicator light and Send button change color together. At 极致 (Ultra) and above, a quota reminder appears without an extra confirmation step.
+**The reasoning effort dial** sits next to the message box. Scroll, click a tick or drag the pointer to choose a level. The dial, indicator light and Send button change color together. At Ultra and above, a quota reminder appears without an extra confirmation step.
 
-![Seven sample dial settings and matching Send button colors.](docs/efforts.png)
+![Seven sample dial settings and matching Send button colors.](docs/efforts-en.png)
 
 *The example shows seven settings. Available levels depend on your model.*
 
@@ -32,7 +32,7 @@ DeskRewind Studio keeps up to six local Codex conversations open on Windows. Swi
 
 1. Install and sign in to Codex on Windows. Studio uses your existing local Codex runtime and requires .NET Framework 4.8.
 2. Open **Releases** on this repository. Under **Assets**, download **`DeskRewind-Studio-0.4.14-windows.zip`**. Extract the whole ZIP and run **`DeskRewind-Studio.exe`**. The preview is unsigned. [Package contents and verification](docs/release.md)
-3. Pick a conversation from **最近** (Recent). Scroll up and type a few words without sending. Open another chat. Press **Ctrl + 1** to return to the first tab.
+3. Pick a conversation from **Recent** (最近). Scroll up and type a few words without sending. Open another chat. Press **Ctrl + 1** to return to the first tab.
 
 First loads, manual refreshes and reopening a closed chat can still take time. Drafts and queued messages stay in memory until you quit. Save important text before closing the app.
 
@@ -43,8 +43,8 @@ First loads, manual refreshes and reopening a closed chat can still take time. D
 | Switch between a design brief, code and a review | Use **Ctrl + 1–6**, click a tab or choose a desk. Right-click a tab to change its name and color. |
 | Need to answer another task | A worker holds up a sign. Select the in-app request to return to its conversation. Other tabs keep their contents. |
 | Think of a follow-up during a run | **Ctrl + Enter** sends it now. **Ctrl + Shift + Enter** queues it for later. Check the selected tab first. |
-| Come back tomorrow | **Ctrl + G** opens the [project overview](docs/progress.png). Star priorities, write your next action and choose a reminder day. |
-| Finish something worth saving | Add it to the [achievement wall](docs/wall.png), choose a cover and export a day as a standalone HTML journal. |
+| Come back tomorrow | **Ctrl + G** opens the [project overview](docs/progress-en.png). Star priorities, write your next action and choose a reminder day. |
+| Finish something worth saving | Add it to the [achievement wall](docs/wall-en.png), choose a cover and export a day as a standalone HTML journal. |
 
 Right-click a desk to choose a tool for design, coding, research, writing or media work.
 

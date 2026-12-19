@@ -1,41 +1,59 @@
-# 致谢 · Thanks to those who came before us
+# 致谢 · Acknowledgments
 
-做 DeskRewind 的起点，是我想在几条 AI 对话之间来回走，回来时还记得自己那句话写到了哪里。一路上，许多前辈把作品、设计取舍和遇到的问题分享出来，让我少走了很多弯路。谢谢你们，也谢谢每一位维护项目、写文档、做测试和认真提意见的人。
+一枚书签若夹得恰到好处，翻开书时，满心想的便只有下文。
+
+做 DeskRewind 之前，我很少去想，纸上不过举手之劳，挪到电脑上，竟有这么多讲究。顺着这个小小的心愿一路找去，才发现沿途早有人掌过灯。
+
+## 那些替我们掌灯的人
+
+我一直舍不得换掉自己用惯的 Codex。感谢 [OpenAI Codex](https://github.com/openai/codex) 团队和社区，有了 App Server，我得以保留熟悉的工作方式，放手去改那张朝夕相对的桌面。
+
+起初，任务栏上并排五扇窗，扇扇都叫同一个名字。[TaskBarRenamer](https://github.com/kwaschny/TaskBarRenamer) 让我留心一个好名字能省多少事，[ThreadShelf](https://github.com/ReneeGA2020/ThreadShelf) 和 [WindowMux](https://github.com/scottjreece/WindowMux) 让我看见，颜色也能替人认路。[Codex 侧栏增强](https://github.com/QingLanLay/codex-sidebar-enhancement) 则让我琢磨起左边那一小方天地，怎样才放得下常用的对话，又看得清谁在等我。
+
+尤其要谢 **Radek Adamec**。早期窗口条里，唤回原窗口的几步代码改编自他的 [AppSwitcherBar](https://github.com/adamecr/AppSwitcherBar)。[改编说明](third_party/AppSwitcherBar/NOTICE.md)和[原作许可](third_party/AppSwitcherBar/LICENSE)随项目一同保留。
+
+窗口找对了，还得寻回原先读到的那一行。[T3 Code](https://github.com/pingdotgg/t3code) 在长消息里记下阅读位置的做法，让我很受启发。[TaroBird](https://github.com/cloveric/tarobird) 提醒我，几份草稿要各自安放，后台有了新消息，也得看看眼前这一页会不会跟着跑。[CodexMonitor](https://github.com/Dimillian/CodexMonitor) 则让我多想了一步。做设计的人折回来，惦记的也许是夹在长篇大论中间的那张图。
+
+至于那间小办公室，灵感来自 [whatsmyagentdoing](https://github.com/Charonyuu/whatsmyagentdoing) 和 [Pixel Office](https://github.com/kseriri/Pixel-Office)。让同一项目的伙伴挨着坐，让忙碌、等候与小憩各有神态，几案之间便有了烟火气。DR 的人物和房间由我们自己用代码绘制。
+
+## 也谢谢肯停下来，写几句话的人
+
+有人说[窗口重名，实在难认](https://github.com/openai/codex/issues/30331)，有人记下[重开对话，竟跳回了旧消息](https://github.com/openai/codex/issues/35431)，还有人盼着[点一个链接，就能回到指定的窗口](https://github.com/openai/codex/issues/29605)。这些看似琐碎的叙述，后来成了我们反复试验的题目。
+
+倘有疏漏，烦请在 **Issues → New issue** 留下项目名和公开链接，容我补上一声迟到的谢谢。若你也有一处用得不顺，一点别出心裁的想法，或一张画到半途的草图，欢迎带来。中文、英文都好，私人的内容请隐去。
+
+---
+
+# Thanks to those who came before us
 
 I started DeskRewind because I wanted to check another AI conversation and come back with the rest of my sentence still in my head. So many people had already shared their tools, their design choices and the things that went wrong. Thank you to the people who built and maintained those projects, wrote the docs, tested them and spoke up about what could be better.
 
-## 先找到对话，再回到原处 · Finding your way back
+## Finding your way back
 
-- **[OpenAI Codex](https://github.com/openai/codex)** · 感谢 Codex 团队和社区。App Server 让我们能保留熟悉的本机 Agent，专心打磨对话切换。Thank you for the App Server. It lets us focus on the experience of switching chats while keeping the local agent people know.
-- **[AppSwitcherBar](https://github.com/adamecr/AppSwitcherBar)** · 特别感谢 Radek Adamec。DeskRewind 早期窗口条的窗口激活步骤改编自他的代码。Special thanks to Radek Adamec. We adapted the window activation sequence for our original Windows strip. [改编说明与出处 / Adaptation notes](third_party/AppSwitcherBar/NOTICE.md) · [MIT 许可 / License](third_party/AppSwitcherBar/LICENSE)
-- **[ThreadShelf](https://github.com/ReneeGA2020/ThreadShelf)** · 给对话加上自己熟悉的名字和颜色。Personal labels and colors make a conversation easier to recognize.
-- **[WindowMux](https://github.com/scottjreece/WindowMux)** · 用颜色和快捷键把一组窗口放在手边。Color and shortcuts keep a group of windows within reach.
-- **[TaskBarRenamer](https://github.com/kwaschny/TaskBarRenamer)** · 从任务栏上的一个好名字开始，分清看起来一样的窗口。A useful name on the taskbar can distinguish otherwise identical windows.
-- **[Codex 侧栏增强 / Codex Sidebar Enhancement](https://github.com/QingLanLay/codex-sidebar-enhancement)** · 让常用对话和任务状态一眼可见。Keep frequently used chats and their status in sight.
+- **[OpenAI Codex](https://github.com/openai/codex)** · Thank you for the App Server. It lets us focus on the experience of switching chats while keeping the local agent people know.
+- **[AppSwitcherBar](https://github.com/adamecr/AppSwitcherBar)** · Special thanks to Radek Adamec. We adapted the window activation sequence for our original Windows strip. [Adaptation notes](third_party/AppSwitcherBar/NOTICE.md) · [License](third_party/AppSwitcherBar/LICENSE)
+- **[ThreadShelf](https://github.com/ReneeGA2020/ThreadShelf)** · Personal labels and colors make a conversation easier to recognize.
+- **[WindowMux](https://github.com/scottjreece/WindowMux)** · Color and shortcuts keep a group of windows within reach.
+- **[TaskBarRenamer](https://github.com/kwaschny/TaskBarRenamer)** · A useful name on the taskbar can distinguish otherwise identical windows.
+- **[Codex Sidebar Enhancement](https://github.com/QingLanLay/codex-sidebar-enhancement)** · Keep frequently used chats and their status in sight.
 
-## 回来还能接着写 · Keeping your place
+## Keeping your place
 
-- **[T3 Code](https://github.com/pingdotgg/t3code)** · 记住读到哪条消息，甚至读到了消息里的哪一行。Remember the message you were reading and your position within it.
-- **[TaroBird](https://github.com/cloveric/tarobird)** · 分开保留每份草稿，也提醒我们测试后台收到新回复时，阅读位置会不会跳动。Keep drafts separate and test whether background replies move the reader away from their place.
-- **[CodexMonitor](https://github.com/Dimillian/CodexMonitor)** · 从工作区切到对话，再回到正在看的图片。Think about the path from a workspace to a conversation and back to an image.
+- **[T3 Code](https://github.com/pingdotgg/t3code)** · Remember the message you were reading and your position within it.
+- **[TaroBird](https://github.com/cloveric/tarobird)** · Keep drafts separate and test whether background replies move the reader away from their place.
+- **[CodexMonitor](https://github.com/Dimillian/CodexMonitor)** · Think about the path from a workspace to a conversation and back to an image.
 
-## 让进度看得见 · Making work visible
+## Making work visible
 
-- **[whatsmyagentdoing](https://github.com/Charonyuu/whatsmyagentdoing)** · 从办公室里一眼看出哪些任务还在进行。An office can show which agents are still working at a glance.
-- **[Pixel Office](https://github.com/kseriri/Pixel-Office)** · 让同一个项目里的会话像一个团队，共用一间像素办公室。A shared pixel room can make the conversations in one project feel like a team.
-
-以上是我们一路参考的作品和设计。窗口条的代码改编范围见上方说明。DeskRewind 的像素场景和角色由项目自己的绘图代码生成。
+- **[whatsmyagentdoing](https://github.com/Charonyuu/whatsmyagentdoing)** · An office can show which agents are still working at a glance.
+- **[Pixel Office](https://github.com/kseriri/Pixel-Office)** · A shared pixel room can make the conversations in one project feel like a team.
 
 These projects shaped our design. The AppSwitcherBar notes above describe the code adaptation. DeskRewind draws its own pixel scenes and characters.
 
-## 谢谢把问题讲清楚的人 · Thanks for describing the rough edges
-
-也感谢在 Codex 社区记录[窗口标题难以区分](https://github.com/openai/codex/issues/30331)、[重新打开后跳回旧消息](https://github.com/openai/codex/issues/35431)和[希望链接能打开指定窗口](https://github.com/openai/codex/issues/29605)的朋友。你们让我们知道，测试一次切换时，还得看看人回来后能不能接着做刚才的事。
+## Thanks for describing the rough edges
 
 Thank you to the people who wrote about [indistinguishable window titles](https://github.com/openai/codex/issues/30331), [returning to an older message](https://github.com/openai/codex/issues/35431) and [choosing which window a link opens](https://github.com/openai/codex/issues/29605). Your reports helped us ask a better question when we test a switch. Can you pick up where you left off?
 
-## 想听听你的意见 · I’d love to hear from you
-
-我希望有更多人来提意见，也来一起做 DeskRewind。哪一次切换打断了你的思路？你会怎么改？欢迎在项目的 **Issues → New issue** 里用中文或英文告诉我。一个例子、一张草图、一段翻译或一份代码改动，都很欢迎。请用虚构名称代替私人内容。如果这里漏掉了谁，也请提醒我补上。
+## I’d love to hear from you
 
 I’d love to hear more perspectives and work with you on DeskRewind. When did switching chats interrupt your train of thought? What would you change? Open **Issues → New issue** in the repository in English or Chinese. A short example, a sketch, a translation or a patch is welcome. Please use fictional names and keep private details out. If I’ve missed a credit, please let me know.

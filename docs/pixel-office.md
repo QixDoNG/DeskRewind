@@ -4,17 +4,18 @@
 
 **Can someone tell which task needs them, even with five desks on screen?** Keep the status cues legible. The second worker here holds a question sign and the fourth has finished.
 
-**五个工位并排时，能否一眼看出谁在等你？** 上图第二个工位在举牌，第四个已完成。新摆件要给这些提示留出空间。
+**先看看这一排小人。谁在等你拿主意，谁已经交了卷？** 从左数，第二位高举问号牌，第四位头顶亮着绿勾。桌上再热闹，也请给这两处留点空。
 
 ## A first sketch / 第一张草图
 
 Open **Issues → New issue → Pixel office contribution**. A sketch or a short description is enough. Show the object at its native resolution and zoomed in if you can. Include your preferred public credit. Only offer work you made or can contribute under this project's MIT license.
 
-在 **Issues → New issue → 像素办公室共创** 里提交[想法或草图](../.github/ISSUE_TEMPLATE/pixel-office.md)。有条件时请同时展示原始像素和放大效果。欢迎注明公开署名。请使用原创或明确可按本项目 MIT 许可贡献的作品。
+有了主意，去 **Issues → New issue → 像素办公室共创** [贴一张草图](../.github/ISSUE_TEMPLATE/pixel-office.md)，或用几句话讲给我们听。方便的话，原尺寸、放大图各来一张，再留个你愿意公开的署名。请只提交自己的原创，或你有权按本项目 MIT 许可分享的作品。
 
 > Idea / 示例
 > A storyboard artist keeps a small flipbook on the desk. Four pages turn while working. The book rests flat when the artist sleeps. The question sign and completion mark stay visible.
-> 分镜师桌上放一本翻页小册。工作时翻四帧，休息时合上，给问号牌和完成标记留出空间。
+>
+> 比方说，给分镜师搁一本手翻书。四帧画一只燕子，从纸上振翅欲飞。主人一打盹，书页合拢，燕子也歇了。记得给头顶的问号牌和绿勾让个位。
 
 ## Find the renderer / 找到绘制代码
 
@@ -39,7 +40,7 @@ R(x + 6, 41, 5, 1, Cream);
 
 Studio caches pixel frames. The busy loop uses four frames and advances every 250 ms. Keep the shapes readable at rest, avoid covering signs and check narrow and wide layouts. There is no runtime image import for office props. Sketches are references for integrating art in code.
 
-Studio 会缓存像素帧，工作动作每 250 毫秒前进一帧，四帧循环。请检查静止姿态和宽窄布局。办公室目前通过代码绘制，提交草图后仍需转成绘图代码。
+工作时，四帧画面轮流播放，每帧停留四分之一秒。程序会把画好的帧缓存起来。请把窗口拉宽、收窄，再让小人停下来，看看摆件还认不认得出。办公室里的物件都由代码绘制，草图交来后还要据此编写绘图代码。
 
 ```powershell
 .\build-studio.ps1 -Test -Preview
