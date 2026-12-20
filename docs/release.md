@@ -2,6 +2,8 @@
 
 [Windows ZIP](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip) · [SHA-256](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip.sha256) · [All assets / 发行附件](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.5.0-preview) · [中文首页](../README.zh-CN.md) · [English](../README.md)
 
+**Unsigned preview · 本版尚未签名** — [Code signing policy / 代码签名政策](../CODE_SIGNING.md) · [Privacy policy / 隐私说明](../PRIVACY.md)
+
 ## Switch languages without losing your place
 
 DeskRewind Studio now speaks English and Simplified Chinese. Pick **中 / EN** in the upper left. Switch halfway through a sentence or while Codex is working. Your draft, reading position and queued messages stay with the chat.

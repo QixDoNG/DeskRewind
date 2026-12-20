@@ -2,6 +2,8 @@
 
 [English](README.md)　·　[下载 Windows 版](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip)　·　[上手指南](START-HERE.txt)　·　[一起做 DR](CONTRIBUTING.md)　·　[致谢](THANKS.md)
 
+0.5.0 尚未签名。可查阅[代码签名政策（Code signing policy）](CODE_SIGNING.md#代码签名政策)和[隐私说明](PRIVACY.md#隐私说明)。
+
 ## 切换对话，思路不断。
 
 **0.5.0 双语预览**　写到半句，点左上角的「中 / EN」，便能在简体中文和英文之间切换。换了界面，笔下的半句话还在，手头的活儿也照常往下走。

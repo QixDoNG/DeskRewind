@@ -10,6 +10,8 @@ DeskRewind Studio keeps up to six local Codex conversations open on Windows. Swi
 
 **[Download for Windows](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip)** · [0.5.0 public preview](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.5.0-preview) · Windows 10 / 11 · English and Simplified Chinese · [MIT](LICENSE)
 
+**0.5.0 is unsigned.** [Code signing policy](CODE_SIGNING.md) · [Privacy policy](PRIVACY.md)
+
 Choose **中 / EN** in the top left to switch languages without closing any chats. Studio remembers your choice.
 
 ![A draft in tab 1 survives a visit to a running animation task and a finished scene review. The user returns and completes the sentence.](docs/switch-en.gif)
