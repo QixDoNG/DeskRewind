@@ -115,23 +115,23 @@ namespace DeskRewind
         {
             bool folder=!FileReferences.CanOpen(path);
             string name=Path.GetFileName(path);
-            string action=folder?"打开所在文件夹":"打开";
+            string action=folder?L.T("打开所在文件夹","Show in folder"):L.T("打开","Open");
             var button=new Button{
                 FontFamily=Body,FontSize=13.5,Foreground=Purple,Background=Tint,
                 Content=new TextBlock{Text=action+"   "+name,TextWrapping=TextWrapping.Wrap},
                 MaxWidth=Math.Max(50,width-42),Padding=new Thickness(9,2,9,2),
                 BorderThickness=new Thickness(1),Cursor=Cursors.Hand,Tag=path,
-                ToolTip=(label!=""&&label!=name?label+"\n":"")+path+"\n右键可复制路径或打开所在文件夹"
+                ToolTip=(label!=""&&label!=name?label+"\n":"")+path+L.T("\n右键可复制路径或打开所在文件夹","\nRight-click to copy the path or show this file in its folder")
             };
             System.Windows.Automation.AutomationProperties.SetName(button,action+" "+name);
             button.Click+=delegate{OpenDocument(button,path,folder);};
             var menu=new ContextMenu();
-            var reveal=new MenuItem{Header="打开所在文件夹"};
+            var reveal=new MenuItem{Header=L.T("打开所在文件夹","Show in folder")};
             reveal.Click+=delegate{OpenDocument(button,path,true);};
-            var copy=new MenuItem{Header="复制完整路径"};
+            var copy=new MenuItem{Header=L.T("复制完整路径","Copy full path")};
             copy.Click+=delegate{
                 try{Clipboard.SetText(path);}
-                catch(Exception){FileMessage(button,"剪贴板暂时不可用，请稍后重试。");}
+                catch(Exception){FileMessage(button,L.T("剪贴板暂时不可用，请稍后重试。","The clipboard is busy. Try again in a moment."));}
             };
             menu.Items.Add(reveal);menu.Items.Add(copy);button.ContextMenu=menu;
             return new InlineUIContainer(button){BaselineAlignment=BaselineAlignment.Center};
@@ -155,8 +155,8 @@ namespace DeskRewind
                 if(ui.HasShutdownStarted)return;
                 ui.BeginInvoke(new Action(delegate{
                     b.IsEnabled=true;
-                    if(failed)FileMessage(b,(folder?"无法打开所在文件夹。":"无法打开文件，请检查文件位置和默认应用。")+
-                        "\n仅支持本机固定磁盘上的普通路径。可右键复制完整路径。\n\n"+path);
+                    if(failed)FileMessage(b,(folder?L.T("无法打开所在文件夹。","Can’t open the containing folder."):L.T("无法打开文件，请检查文件位置和默认应用。","Can’t open the file. Check the path and your default app."))+
+                        L.T("\n仅支持本机固定磁盘上的普通路径。可右键复制完整路径。\n\n","\nOnly standard paths on local fixed drives can be opened. Right-click to copy the full path.\n\n")+path);
                 }));
             });
         }

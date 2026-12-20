@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 · 2026-12-20 · Public preview
+
+- Switch between English and Simplified Chinese from the top left. Studio follows the Windows display language until you choose a preference.
+- Change languages while a task runs. Your reading position, draft, selection, queue, model and effort stay with the tab.
+- In English, Send becomes Steer during a task. Queue saves a follow-up for the next turn.
+- Render both language previews offline and verify them again after unpacking the portable ZIP.
+
 ## 0.4.14 · 2026-12-20 · Public preview
 
 - Demonstrate returning to a loaded chat, reading position and draft with a scripted offline GIF. Use a fictional model label in examples.

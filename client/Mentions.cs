@@ -16,7 +16,7 @@ namespace DeskRewind
     {
         internal string Kind,Name,Path;
         internal string Category{
-            get{return Kind=="skill"?"技能":Kind=="app"?"应用":Kind=="plugin"?"插件":Kind=="directory"?"目录":"文件";}
+            get{return Kind=="skill"?L.T("技能","Skills"):Kind=="app"?L.T("应用","Apps"):Kind=="plugin"?L.T("插件","Plugins"):Kind=="directory"?L.T("目录","Folders"):L.T("文件","Files");}
         }
         internal bool Local{get{return Kind=="file"||Kind=="directory";}}
         internal string Slug{
@@ -40,14 +40,15 @@ namespace DeskRewind
         private readonly List<MentionChoice> choices=new List<MentionChoice>();
         private readonly List<Button> categories=new List<Button>();
 
+        private static string[] MentionCategories(){return new[]{L.T("全部","All"),L.T("文件","Files"),L.T("技能","Skills"),L.T("应用","Apps"),L.T("插件","Plugins")};}
         private void SetupMentions()
         {
             var panel=new StackPanel{Background=Paint("#D8D9D6")};
             panel.Children.Add(new Border{Background=Paint("#163B85"),Padding=new Thickness(7,4,7,4),Child=mentionHeading});
             var buttons=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(2)};
-            foreach(var category in new[]{"全部","文件","技能","应用","插件"}){
-                var key=category;
-                var b=ButtonFor(key,delegate{mentionFilter=key;DisplayMentions();});
+            foreach(var category in MentionCategories()){
+                Button b=null;
+                b=ButtonFor(category,delegate{mentionFilter=(string)b.Content;DisplayMentions();});
                 b.Focusable=false;b.Style=(Style)Root.FindResource(typeof(Button));
                 b.FontSize=12;b.Padding=new Thickness(10,4,10,4);
                 categories.Add(b);buttons.Children.Add(b);
@@ -107,7 +108,7 @@ namespace DeskRewind
             if(preview||editing||shutting||active==null||Draft.IsReadOnly||!Draft.IsKeyboardFocusWithin||
                Draft.SelectionLength!=0||TriggerAt(Draft.Text,Draft.CaretIndex)<0){CloseMentions();return;}
             ++mentionRevision;mentionTimer.Stop();mentionTimer.Start();
-            if(mentionPopup.IsOpen){mentionList.Items.Clear();choices.Clear();mentionHeading.Text="正在查找…";}
+            if(mentionPopup.IsOpen){mentionList.Items.Clear();choices.Clear();mentionHeading.Text=L.T("正在查找…","Searching…");}
         }
         private bool CurrentMention(int version,Chat t,string folder){
             return !shutting&&version==mentionRevision&&active==t&&t.Folder==folder&&!Draft.IsReadOnly&&Draft.IsKeyboardFocusWithin;
@@ -121,10 +122,10 @@ namespace DeskRewind
             string query=Draft.Text.Substring(start+1,caret-start-1),folder=seat.Folder;
             if(!CurrentMention(version,seat,folder))return;
             try{
-                if(!mentionPopup.IsOpen)mentionFilter="全部";
+                if(!mentionPopup.IsOpen)mentionFilter=L.T("全部","All");
                 mentionStart=start;
                 mentionPopup.Child.SetValue(FrameworkElement.WidthProperty,Math.Min(520,Math.Max(340,Draft.ActualWidth)));
-                mentionHeading.Text="正在查找…";mentionList.Items.Clear();choices.Clear();
+                mentionHeading.Text=L.T("正在查找…","Searching…");mentionList.Items.Clear();choices.Clear();
                 mentionPopup.IsOpen=true;
                 if(toolRoot!=folder||loadedTools==null||loadedTools.IsFaulted){
                     toolRoot=folder;loadedTools=SearchTools(pipe,folder);
@@ -140,9 +141,9 @@ namespace DeskRewind
                         else choices.AddRange(done.Result.Where(m=>m.Name.IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0));
                     }
                     DisplayMentions();
-                    if(pending.Count!=0&&mentionList.Items.Count==0)mentionHeading.Text="正在查找…";
+                    if(pending.Count!=0&&mentionList.Items.Count==0)mentionHeading.Text=L.T("正在查找…","Searching…");
                 }
-            }catch{if(CurrentMention(version,seat,folder))mentionHeading.Text="无法读取候选项，按 Esc 关闭";}
+            }catch{if(CurrentMention(version,seat,folder))mentionHeading.Text=L.T("无法读取候选项，按 Esc 关闭","Couldn’t load suggestions. Press Esc to close.");}
         }
         private void DisplayMentions()
         {
@@ -150,7 +151,7 @@ namespace DeskRewind
             var keep=selected==null?null:selected.Tag;
             mentionList.Items.Clear();
             foreach(var b in categories)b.Background=Paint((string)b.Content==mentionFilter?"#FFFFFF":"#D7D8D5");
-            foreach(var choice in choices.Where(c=>mentionFilter=="全部"||(mentionFilter=="文件"?c.Local:c.Category==mentionFilter)).Take(180)){
+            foreach(var choice in choices.Where(c=>mentionFilter==L.T("全部","All")||(mentionFilter==L.T("文件","Files")?c.Local:c.Category==mentionFilter)).Take(180)){
                 var row=new DockPanel();
                 var label=Text(choice.Category,11,choice.Local?"#886122":"#096759");
                 label.Width=40;row.Children.Add(label);
@@ -164,7 +165,7 @@ namespace DeskRewind
             }
             if(mentionList.SelectedIndex<0&&mentionList.Items.Count>0)mentionList.SelectedIndex=0;
             if(mentionList.SelectedItem!=null)mentionList.ScrollIntoView(mentionList.SelectedItem);
-            mentionHeading.Text=mentionList.Items.Count==0?"没有匹配项   ·   Esc 关闭":"@  引用     ↑ ↓ 选择     Enter 插入     Esc 关闭";
+            mentionHeading.Text=mentionList.Items.Count==0?L.T("没有匹配项   ·   Esc 关闭","No matches   ·   Esc to close"):L.T("@  引用     ↑ ↓ 选择     Enter 插入     Esc 关闭","@  Mention     ↑ ↓ Select     Enter Insert     Esc Close");
         }
         private void PickMention(int index)
         {

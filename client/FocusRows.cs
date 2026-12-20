@@ -38,12 +38,12 @@ namespace DeskRewind
             foreach(var pair in names.OrderByDescending(x=>all.ContainsKey(x.Key)&&all[x.Key].Paused).ThenBy(x=>x.Value)){
                 string key=pair.Key,title=pair.Value;
                 var project=key.StartsWith("p:",StringComparison.Ordinal)?projects.Find(key.Substring(2)):null;
-                string location=project!=null?String.Join("  ·  ",project.Roots):key.StartsWith("dir:",StringComparison.Ordinal)?key.Substring(4):"项目暂未载入";
+                string location=project!=null?String.Join("  ·  ",project.Roots):key.StartsWith("dir:",StringComparison.Ordinal)?key.Substring(4):L.T("项目暂未载入","Project not loaded");
                 if(location==""||names.Values.Count(name=>name==title)>1)location+=(location==""?"":"   ·   ")+key.Substring(2);
                 if(query!=""&&(title+"\n"+location).IndexOf(query,StringComparison.OrdinalIgnoreCase)<0)continue;
                 FocusNote note;
                 bool exists=all.TryGetValue(key,out note);
-                string action=!exists?"＋ 加入总览":note.Paused?"恢复":"移出总览";
+                string action=!exists?L.T("＋ 加入总览","+ Add"):note.Paused?L.T("恢复","Restore"):L.T("移出总览","Hide project");
                 var row=new DockPanel{Margin=new Thickness(17,9,14,9)};
                 var button=FocusAction(action,delegate{
                     if(exists)SetFocusFlag(key,note,false);else EditFocus(key,title);
@@ -56,9 +56,9 @@ namespace DeskRewind
                 row.Children.Add(left);
                 list.Children.Add(new Border{Child=row,Background=Brushes.White,BorderThickness=new Thickness(0,0,0,1),BorderBrush=Paint("#D4DCE9")});
             }
-            Txt("FocusHeading").Text="已移出 "+all.Values.Count(n=>n.Paused)+" 个项目";
+            Txt("FocusHeading").Text=L.T("已移出 ","Hidden ")+all.Values.Count(n=>n.Paused)+L.T(" 个项目"," projects");
             if(list.Children.Count==0){
-                var hint=FocusText(query==""?"暂无可选项目。载入左侧项目后再试。":"没有匹配的项目。",14,"#475D7C",false);
+                var hint=FocusText(query==""?L.T("暂无可选项目。载入左侧项目后再试。","No projects available yet. Load the project list in the sidebar first."):L.T("没有匹配的项目。","No matching projects."),14,"#475D7C",false);
                 hint.Margin=new Thickness(18,18,18,18);list.Children.Add(hint);
             }
         }
@@ -66,19 +66,19 @@ namespace DeskRewind
         {
             bool ready=note.Ready(focusDay);
             var due=FocusNote.Date(note.Due);
-            string when=!due.HasValue?"未设提醒":ready?(due.Value==focusDay?"今天推进":"已到提醒日"):
-                due.Value==focusDay.AddDays(1)?"明天提醒":due.Value.ToString("M 月 d 日")+"提醒";
+            string when=!due.HasValue?L.T("未设提醒","No reminder"):ready?(due.Value==focusDay?L.T("今天推进","Due today"):L.T("已到提醒日","Overdue")):
+                due.Value==focusDay.AddDays(1)?L.T("明天提醒","Tomorrow"):due.Value.ToString(L.T("M 月 d 日提醒","MMM d"),L.Culture);
             bool compact=note.Next==""&&note.Progress==""&&!ready;
             var body=new StackPanel();
             var head=new DockPanel{Background=Paint(note.Priority?"#FFEAB3":ready?"#FDEED1":"#E9F0F9"),LastChildFill=true};
-            var remove=ProgressLink("移出",()=>SetFocusFlag(key,note,false));
-            remove.IsEnabled=CanEditFocus;remove.ToolTip="仅从 DR 总览移出，可在管理项目中恢复";
+            var remove=ProgressLink(L.T("移出","Hide"),()=>SetFocusFlag(key,note,false));
+            remove.IsEnabled=CanEditFocus;remove.ToolTip=L.T("仅从 DR 总览移出，可在管理项目中恢复","Hide from this overview only. Restore it in Manage.");
             remove.Foreground=Paint("#586B84");remove.Padding=new Thickness(9,6,13,6);
             DockPanel.SetDock(remove,Dock.Right);head.Children.Add(remove);
-            var award=ProgressLink("＋ 成就",()=>EditAward(key,null));award.ToolTip="收录到成就墙";
+            var award=ProgressLink(L.T("＋ 成就","+ Entry"),()=>EditAward(key,null));award.ToolTip=L.T("收录到成就墙","Add to the gallery");
             award.Padding=new Thickness(7,6,7,6);DockPanel.SetDock(award,Dock.Right);head.Children.Add(award);
             var pin=ProgressLink(note.Priority?"★":"☆",()=>SetFocusFlag(key,note,true));
-            pin.IsEnabled=CanEditFocus;pin.ToolTip=note.Priority?"取消优先":"优先推进，排在其他项目之前";
+            pin.IsEnabled=CanEditFocus;pin.ToolTip=note.Priority?L.T("取消优先","Unstar project"):L.T("优先推进，排在其他项目之前","Move this project above unstarred projects");
             pin.Foreground=Paint(note.Priority?"#964909":"#587292");pin.FontSize=19;pin.Padding=new Thickness(12,1,6,2);
             System.Windows.Automation.AutomationProperties.SetName(pin,pin.ToolTip+" "+note.Name);
             head.Children.Add(pin);
@@ -88,13 +88,13 @@ namespace DeskRewind
             name.Margin=new Thickness(2,8,10,8);head.Children.Add(name);body.Children.Add(head);
             var row=new DockPanel{Margin=new Thickness(15,compact?5:8,14,compact?5:9)};
             var actions=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(18,0,0,0),Width=106};
-            var edit=FocusAction("更新进度",()=>EditFocus(key,note.Name),true);
+            var edit=FocusAction(L.T("更新进度","Edit notes"),()=>EditFocus(key,note.Name),true);
             edit.IsEnabled=CanEditFocus;actions.Children.Add(edit);
             if(ready){
-                var later=FocusAction("明天再看",delegate{
+                var later=FocusAction(L.T("明天再看","Snooze"),delegate{
                     var moved=note.Edit(note.Name,note.Progress,note.Next,focusDay.AddDays(1),false,focusDay);
                     if(SaveFocus(key,moved))DrawFocus();
-                    else Txt("FocusFoot").Text="提醒未能保存，原日期已保留。";
+                    else Txt("FocusFoot").Text=L.T("提醒未能保存，原日期已保留。","Couldn’t save the reminder. The previous date still applies.");
                 },false);
                 later.Margin=new Thickness(0,5,0,0);actions.Children.Add(later);
             }
@@ -106,13 +106,13 @@ namespace DeskRewind
                 sub.VerticalAlignment=VerticalAlignment.Top;sub.Width=72;sub.Margin=new Thickness(0,main?2:1,0,0);line.Children.Add(sub);
                 line.Children.Add(FocusText(value,main?15:14,main?"#152F5C":"#354860",main));info.Children.Add(line);
             };
-            if(!compact)field("下一步",note.Next==""?"尚未填写":note.Next,true);
-            if(!compact)field("当前进展",note.Progress==""?"尚未记录":note.Progress,false);
+            if(!compact)field(L.T("下一步","Next"),note.Next==""?L.T("尚未填写","Not set"):note.Next,true);
+            if(!compact)field(L.T("当前进展","Progress"),note.Progress==""?L.T("尚未记录","No notes yet"):note.Progress,false);
             var bottom=new WrapPanel{Margin=new Thickness(0,compact?0:5,0,0)};
             var last=FocusNote.Date(note.Advanced);
-            var stamp=Text(last.HasValue?"上次推进  "+last.Value.ToString("yyyy-MM-dd"):"尚未记录进展",12,"#63718A");
+            var stamp=Text(last.HasValue?L.T("上次推进  ","Updated  ")+last.Value.ToString(L.T("yyyy-MM-dd","MMM d, yyyy"),L.Culture):L.T("尚未记录进展","No updates yet"),12,"#63718A");
             stamp.Margin=new Thickness(0,0,15,0);bottom.Children.Add(stamp);
-            var activity=ProgressLink("相关对话  ›",()=>ShowActivity(key,note.Name));
+            var activity=ProgressLink(L.T("相关对话  ›","Chats ›"),()=>ShowActivity(key,note.Name));
             activity.Padding=new Thickness(2,3,5,3);bottom.Children.Add(activity);
             info.Children.Add(bottom);row.Children.Add(info);body.Children.Add(row);
             return new Border{Tag=key,Child=body,Background=Brushes.White,Margin=new Thickness(0,0,0,6),

@@ -1,4 +1,10 @@
-# Studio 0.4.14 architecture
+# Studio 0.5.0 architecture
+
+## Interface language
+
+The Windows display language provides the initial default. The preference file holds only a language code. Studio applies the choice before creating the WPF shell. The language menu refreshes dynamic resources and derived labels in place. Tool counts and work durations are formatted when visible rows render. Keep user text, identifiers, paths, project assignments and Codex protocol values independent of the interface language.
+
+Use L.T for app text, L.Count for counts, and L.State for fixed status labels cached by a tab. Do not register user content as a status label. Keep the offline examples in each language self-contained.
 
 ## Project overview
 

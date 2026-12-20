@@ -1,8 +1,10 @@
 # DeskRewind
 
-[English](README.md)　·　[下载 Windows 版](https://github.com/QixDoNG/DeskRewind/releases)　·　[上手指南](START-HERE.txt)　·　[一起做 DR](CONTRIBUTING.md)　·　[致谢](THANKS.md)
+[English](README.md)　·　[下载 Windows 版](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip)　·　[上手指南](START-HERE.txt)　·　[一起做 DR](CONTRIBUTING.md)　·　[致谢](THANKS.md)
 
 ## 切换对话，思路不断。
+
+**0.5.0 双语预览**　写到半句，点左上角的「中 / EN」，便能在简体中文和英文之间切换。换了界面，笔下的半句话还在，手头的活儿也照常往下走。
 
 我做视觉设计，舍得花上半日，琢磨画里的一盏灯。
 
@@ -63,7 +65,7 @@
 ## 初次落座
 
 1. 准备好 Windows 10 或 11、.NET Framework 4.8，在本机安装 Codex 并登录。
-2. 到[发行页](https://github.com/QixDoNG/DeskRewind/releases)的 **Assets** 栏下载 `DeskRewind-Studio-0.4.14-windows.zip`。这是中文界面的公开预览版，尚未签名。请先[核对来源和校验值](docs/release.md)，完整解压后双击 `DeskRewind-Studio.exe`。
+2. 到[发行页](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.5.0-preview)下载 **DeskRewind-Studio-0.5.0-windows.zip**。[核对校验值](docs/release.md)后，完整解压，双击 **DeskRewind-Studio.exe**。预览版尚未签名。
 3. 从「最近」打开一条对话，往上翻几屏，写半句话。再点开另一条，按 **Ctrl + 1** 回到一号工位。试这一趟，一条消息也不用发。
 
 首次打开对话、手动刷新，或重新打开已收起的对话，仍可能需要等候。草稿和队列只在本次运行期间保留，退出前请另存重要文字，检查待发消息。

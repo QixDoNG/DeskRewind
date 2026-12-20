@@ -18,7 +18,7 @@ namespace DeskRewind
         {
             Select(t);
             if(progressOpen&&!tabs.Contains(t)&&tabs.Count>=6){
-                progressMessage="六个工位都在使用，请先收起一个空闲工位。";
+                progressMessage=L.T("六个工位都在使用，请先收起一个空闲工位。","All six tabs are in use. Close an idle tab first.");
                 Txt("ProgressFooter").Text=progressMessage;
             }
         }
@@ -43,7 +43,7 @@ namespace DeskRewind
             var pin=FlatButton(()=>ToggleHighlight(t));
             pin.Content=star?"★":"☆";pin.FontSize=20;pin.Foreground=Paint(star?"#AC6400":"#778598");
             pin.HorizontalContentAlignment=HorizontalAlignment.Center;
-            pin.ToolTip=star?"取消对话星标":"标星对话";
+            pin.ToolTip=star?L.T("取消对话星标","Unstar chat"):L.T("标星对话","Star chat");
             System.Windows.Automation.AutomationProperties.SetName(pin,pin.ToolTip+" "+Label(t));
             PutProgress(grid,0,pin);
 
@@ -53,34 +53,34 @@ namespace DeskRewind
             identity.Children.Add(title);
             int index=tabs.IndexOf(t);
             string timestamp=t.Updated<=0?"":DateTimeOffset.FromUnixTimeSeconds(t.Updated).LocalDateTime.ToString("MM-dd HH:mm");
-            string when=index>=0?"工位 "+(index+1)+(timestamp!=""?"  ·  "+timestamp:""):timestamp;
-            if(when=="")when=t.New?"新对话":"本机索引";
+            string when=index>=0?L.T("工位 ","Tab ")+(index+1)+(timestamp!=""?"  ·  "+timestamp:""):timestamp;
+            if(when=="")when=t.New?L.T("新对话","New chat"):L.T("本机索引","Local index");
             var stamp=Text(when,11,"#58677D");stamp.Margin=new Thickness(0,3,0,0);identity.Children.Add(stamp);
-            open.Content=identity;open.ToolTip="打开 "+Label(t)+"\n"+MembershipLabel(t);
+            open.Content=identity;open.ToolTip=L.T("打开 ","Open ")+Label(t)+"\n"+MembershipLabel(t);
             progressRows[t]=open;PutProgress(grid,1,open);
 
             var detail=FlatButton(()=>ToggleProgressDetail(t));
             string summary=ProgressSummary(t);
-            var snippet=Text((selected?"▾  ":"▸  ")+Json.Short(summary,105),12.5,summary=="查看最近一轮  ›"?"#335F9A":"#32465F");
+            var snippet=Text((selected?"▾  ":"▸  ")+Json.Short(summary,105),12.5,summary==L.T("查看最近一轮  ›","View latest turn  ›")?"#335F9A":"#32465F");
             snippet.TextWrapping=TextWrapping.Wrap;snippet.LineHeight=19;snippet.MaxHeight=39;
             snippet.Margin=new Thickness(0,5,6,5);
-            detail.Content=snippet;detail.ToolTip=selected?"收起详情":"查看计划和最近进展";
+            detail.Content=snippet;detail.ToolTip=selected?L.T("收起详情","Hide details"):L.T("查看计划和最近进展","View plan and latest update");
             PutProgress(grid,2,detail);
 
-            bool alert=NeedsUser(t),running=IsWorking(t),done=WorkStatus(t)=="本轮完成";
+            bool alert=NeedsUser(t),running=IsWorking(t),done=WorkStatus(t)==L.T("本轮完成","Done");
             var block=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
             var status=Text(WorkStatus(t),12,alert?"#80420A":running?"#006151":done?"#245E39":"#495673");
             status.FontWeight=FontWeights.SemiBold;
             block.Children.Add(new Border{Child=status,Background=Paint(alert?"#FFE6B8":running?"#CFF0E7":done?"#DBEFDD":"#ECEEF6"),
                 HorizontalAlignment=HorizontalAlignment.Center,Padding=new Thickness(8,3,8,3)});
-            string other=t.HasQueue?(t.QueuePaused?"暂停 ":"排队 ")+t.Outbox.Count+" 条":"";
-            if(t.HasDraft&&status.Text!="草稿")other+=(other!=""?" · ":"")+"草稿";
+            string other=t.HasQueue?(t.QueuePaused?L.T("暂停 ","Paused · "):L.T("排队 ","Queued · "))+t.Outbox.Count+L.T(" 条",""):"";
+            if(t.HasDraft&&status.Text!=L.T("草稿","Draft"))other+=(other!=""?" · ":"")+L.T("草稿","Draft");
             if(other!=""){
                 var note=Text(other,11,"#65427D");note.HorizontalAlignment=HorizontalAlignment.Center;
                 note.Margin=new Thickness(0,2,0,0);block.Children.Add(note);
             }
             PutProgress(grid,3,block);
-            var visit=ProgressLink("打开  ›",()=>OpenProgressChat(t));visit.Padding=new Thickness(7,7,5,7);
+            var visit=ProgressLink(L.T("打开  ›","Open  ›"),()=>OpenProgressChat(t));visit.Padding=new Thickness(7,7,5,7);
             PutProgress(grid,4,visit);
             return new Border{Child=grid,BorderThickness=new Thickness(0,0,0,1),BorderBrush=Paint("#E2E6EC"),
                 Background=Paint(selected?"#FFF7D8":star?"#FFFDF3":"#FFFFFF")};
@@ -94,21 +94,21 @@ namespace DeskRewind
             };
             add(MembershipLabel(t)+"   /   "+Label(t),"#17366C");
             if(t.Steps.Count!=0){
-                add(t.Live?"本轮计划":"上次收到的计划","#657488");
+                add(t.Live?L.T("本轮计划","Current plan"):L.T("上次收到的计划","Last known plan"),"#657488");
                 foreach(var step in t.Steps){
-                    string state=step.Item1=="inProgress"?(t.Live?"▶  进行中":"·  当时进行中"):
-                        step.Item1=="completed"?"✓  已完成":step.Item1=="pending"?"○  待进行":"·  未知";
+                    string state=step.Item1=="inProgress"?(t.Live?L.T("▶  进行中","▶  Running"):L.T("·  当时进行中","·  In progress at last update")):
+                        step.Item1=="completed"?L.T("✓  已完成","✓  Done"):step.Item1=="pending"?L.T("○  待进行","○  To do"):L.T("·  未知","·  Unknown");
                     add(state+"    "+step.Item2,step.Item1=="completed"?"#246748":"#324B6C");
                 }
             }
             if(t.LastResult!=""){
-                string source=t.LastPhase=="progress"?"进度播报":t.LastPhase=="plan"?"计划摘要":"最近回复";
+                string source=t.LastPhase=="progress"?L.T("进度播报","Updates"):t.LastPhase=="plan"?L.T("计划摘要","Plan summary"):L.T("最近回复","Latest reply");
                 add(source+"    "+t.LastResult,"#2F3D54");
             }else if(t.CurrentStep==""||!t.Live)add(ProgressSummary(t),"#536480");
             var actions=new WrapPanel();
-            actions.Children.Add(ProgressLink(tabs.Contains(t)?"回到工位  ›":"打开对话  ›",()=>OpenProgressChat(t)));
+            actions.Children.Add(ProgressLink(tabs.Contains(t)?L.T("回到工位  ›","Go to tab  ›"):L.T("打开对话  ›","Open chat  ›"),()=>OpenProgressChat(t)));
             if(!t.New&&!t.Busy&&!t.CheckingResult&&connected&&!preview)
-                actions.Children.Add(ProgressLink("重新读取最近一轮",()=>ReadProgress(t)));
+                actions.Children.Add(ProgressLink(L.T("重新读取最近一轮","Reload latest turn"),()=>ReadProgress(t)));
             panel.Children.Add(actions);
             return new Border{Child=panel,Background=Paint("#F5F8FB"),Padding=new Thickness(42,7,18,5),
                 BorderBrush=Paint("#A1B8D8"),BorderThickness=new Thickness(0,0,0,1)};

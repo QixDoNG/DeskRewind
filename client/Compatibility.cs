@@ -21,41 +21,41 @@ namespace DeskRewind
         internal int Severity{get{return !Tested?2:!Online||PublicIssues.Length>0||EngineChange||News?1:0;}}
         internal string Label{
             get{
-                if(!Tested)return "本机需核对";
-                if(PublicIssues.Length>0)return "新版接口有变化";
-                if(!Online)return "在线检查不完整";
-                if(EngineChange)return "本机已更新 · 通过";
-                if(News)return "官方有更新";
-                return NewRelease?"本机通过 · 有新版":"本机通过";
+                if(!Tested)return L.T("本机需核对","Check setup");
+                if(PublicIssues.Length>0)return L.T("新版接口有变化","API changes");
+                if(!Online)return L.T("在线检查不完整","Partial check");
+                if(EngineChange)return L.T("本机已更新 · 通过","Updated · OK");
+                if(News)return L.T("官方有更新","Release news");
+                return NewRelease?L.T("本机通过 · 有新版","Update available"):L.T("本机通过","Checks passed");
             }
         }
         private static string Names(string[] names)
         {
-            return String.Join("、",names.Take(7))+(names.Length>7?" 等 "+names.Length+" 项":"");
+            return String.Join(L.T("、",", "),names.Take(7))+(names.Length>7?L.English?" ("+names.Length+" total)":" 等 "+names.Length+" 项":"");
         }
         internal string Details()
         {
             var b=new StringBuilder();
             b.AppendLine(Day+"  "+Time+"    DeskRewind "+Studio+"    "+Label);
             b.AppendLine();
-            b.AppendLine("本机 Codex");
-            b.AppendLine((Desktop!=""?"桌面版 "+Desktop:"独立安装")+"    引擎 "+(Engine==""?"未识别":Engine));
-            if(EngineChange)b.AppendLine("上次桌面版 "+LastDesktop+"    引擎 "+LastEngine);
-            b.AppendLine("接口检查    "+(!SchemaOk?"未完成":LocalIssues.Length==0?"通过，含项目交接":"需核对 "+Names(LocalIssues)));
-            b.AppendLine("隔离连接、对话索引与项目列表    "+(SmokeOk?"通过":"未通过"));
+            b.AppendLine(L.T("本机 Codex","Local Codex"));
+            b.AppendLine((Desktop!=""?L.T("桌面版 ","Desktop ")+Desktop:L.T("独立安装","Standalone CLI"))+L.T("    引擎 ","    Engine ")+(Engine==""?L.T("未识别","Unknown"):Engine));
+            if(EngineChange)b.AppendLine(L.T("上次桌面版 ","Previous desktop ")+LastDesktop+L.T("    引擎 ","    Engine ")+LastEngine);
+            b.AppendLine(L.T("接口检查    ","API check    ")+(!SchemaOk?L.T("未完成","Incomplete"):LocalIssues.Length==0?L.T("通过，含项目交接","Passed, including project handoff"):L.T("需核对 ","Review ")+Names(LocalIssues)));
+            b.AppendLine(L.T("隔离连接、对话索引与项目列表    ","Isolated connection, chat index and projects    ")+(SmokeOk?L.T("通过","Passed"):L.T("未通过","Failed")));
             if(LocalProblem!="")b.AppendLine(LocalProblem);
             b.AppendLine();
-            b.AppendLine("OpenAI 官方更新");
-            b.AppendLine("Codex CLI 正式版    "+(Latest==""?"未能获取":Latest+(NewRelease?"，高于本机引擎版本":"")));
-            b.AppendLine("桌面相关公告    "+(AppEntry==""?"未能获取":AppEntry));
-            if(News)b.AppendLine("与上次相比，官方发布记录有更新。");
-            if(!ReleaseOk||!FeedOk)b.AppendLine("本次未完整获取"+(!ReleaseOk?" GitHub 发布信息":"")+(!FeedOk?" 官方更新日志":"")+"，联网后可重试。");
-            b.AppendLine("公开协议    "+(!PublicCompared?"尚未完成核对":PublicIssues.Length==0?"所检常用接口未发现缺失":"以下差异可能影响 DR，需复核 "+Names(PublicIssues)));
+            b.AppendLine(L.T("OpenAI 官方更新","Updates from OpenAI"));
+            b.AppendLine(L.T("Codex CLI 正式版    ","Latest stable CLI    ")+(Latest==""?L.T("未能获取","Unavailable"):Latest+(NewRelease?L.T("，高于本机引擎版本"," (newer than your engine)"):"")));
+            b.AppendLine(L.T("桌面相关公告    ","Desktop news    ")+(AppEntry==""?L.T("未能获取","Unavailable"):AppEntry));
+            if(News)b.AppendLine(L.T("与上次相比，官方发布记录有更新。","Release notes have changed since the last check."));
+            if(!ReleaseOk||!FeedOk)b.AppendLine(L.English?"Couldn’t retrieve "+(!ReleaseOk&&!FeedOk?"GitHub releases or the official changelog":!ReleaseOk?"GitHub releases":"the official changelog")+". Check your connection and try again.":"本次未完整获取"+(!ReleaseOk?" GitHub 发布信息":"")+(!FeedOk?" 官方更新日志":"")+"，联网后可重试。");
+            b.AppendLine(L.T("公开协议    ","Public API    ")+(!PublicCompared?L.T("尚未完成核对","Not checked yet"):PublicIssues.Length==0?L.T("所检常用接口未发现缺失","All required calls were present in the checks we ran"):L.T("以下差异可能影响 DR，需复核 ","Review these changes before using affected features in DeskRewind — ")+Names(PublicIssues)));
             b.AppendLine();
-            if(!Tested)b.AppendLine("建议先核对引擎和项目归属，暂停受影响的操作，再点刷新复查。");
-            else if(PublicIssues.Length>0)b.AppendLine("建议先保留本机版本，确认差异后再升级。");
-            b.AppendLine("桌面版内置引擎与公开 CLI 分开发布。公开协议不覆盖全部实验接口，新版项目交接仍需安装后验证。");
-            b.AppendLine("检查不发送消息、不验证账号或浏览器、不自动升级。");
+            if(!Tested)b.AppendLine(L.T("建议先核对引擎和项目归属，暂停受影响的操作，再点刷新复查。","Pause affected work, check the engine and project assignments, then refresh to test again."));
+            else if(PublicIssues.Length>0)b.AppendLine(L.T("建议先保留本机版本，确认差异后再升级。","Keep your current version until you’ve reviewed the differences."));
+            b.AppendLine(L.T("桌面版内置引擎与公开 CLI 分开发布。公开协议不覆盖全部实验接口，新版项目交接仍需安装后验证。","The desktop engine and CLI ship separately. The public API doesn’t cover every experimental feature. Check project handoff again after upgrading."));
+            b.AppendLine(L.T("检查不发送消息、不验证账号或浏览器、不自动升级。","This check won’t send messages, test your sign-in or browser, or install updates."));
             return b.ToString();
         }
     }

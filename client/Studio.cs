@@ -15,8 +15,8 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 using Drawing=System.Drawing;
 using Window=System.Windows.Window;
 [assembly:AssemblyTitle("DeskRewind Studio")]
-[assembly:AssemblyVersion("0.4.14.0")]
-[assembly:AssemblyFileVersion("0.4.14.0")]
+[assembly:AssemblyVersion("0.5.0.0")]
+[assembly:AssemblyFileVersion("0.5.0.0")]
 [assembly:AssemblyProduct("DeskRewind")]
 [assembly:AssemblyCopyright("Copyright 2026 DeskRewind contributors")]
 
@@ -40,7 +40,7 @@ namespace DeskRewind
         internal Chat(string id,string title){Id=id;Title=title;}
         internal string Project
         {
-            get {try{return Standalone?"独立对话":Folder==""?"本机":Path.GetFileName(Folder.TrimEnd('\\','/'));}catch{return "本机";}}
+            get {try{return Standalone?L.T("独立对话","Other chats"):Folder==""?L.T("本机","Local"):Path.GetFileName(Folder.TrimEnd('\\','/'));}catch{return L.T("本机","Local");}}
         }
     }
     internal sealed partial class Studio
@@ -55,7 +55,9 @@ namespace DeskRewind
         private Chat active;
         private bool editing,connected,shutting,loggedIn,preview;
         private int indexGeneration;
-        private string nextIndex,settings,configSummary="读取中…",accountSummary="",mcpSummary="检查中…",skillsSummary="检查中…";
+        private string nextIndex,settings;
+        private Func<string> accountLabel=()=>"", accountSummary=()=>"", configSummary=()=>L.T("读取中…","Loading…"),
+            modelSummary=()=>"", restoreWarning=()=>"", skillsSummary=()=>L.T("检查中…","Checking…"), mcpSummary=()=>L.T("检查中…","Checking…");
         private readonly DispatcherTimer searchDelay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(320)};
         private readonly DispatcherTimer saveDelay=new DispatcherTimer{Interval=TimeSpan.FromSeconds(4)};
         private string roomSignature="";
@@ -100,7 +102,8 @@ namespace DeskRewind
         {
             if(t.New&&!String.IsNullOrWhiteSpace(t.DraftTitle))return t.DraftTitle.Trim();
             string alias;
-            return prefs.Aliases.TryGetValue(t.Id,out alias)&&!String.IsNullOrWhiteSpace(alias)?alias:t.Title;
+            if(prefs.Aliases.TryGetValue(t.Id,out alias)&&!String.IsNullOrWhiteSpace(alias))return alias;
+            return t.New&&String.IsNullOrEmpty(t.Title)?L.T("新对话","New chat"):t.Title;
         }
         private int ColorOf(Chat t)
         {
@@ -110,14 +113,14 @@ namespace DeskRewind
         private string Tone(Chat t){return palette[ColorOf(t)];}
         private string Badge(Chat t)
         {
-            if(t.Prompts.Count>0)return "等你回复";
-            if(t.QueuePaused&&t.HasQueue)return "队列暂停";
+            if(t.Prompts.Count>0)return L.T("等你回复","Needs reply");
+            if(t.QueuePaused&&t.HasQueue)return L.T("队列暂停","Paused");
             if(t.Notice!="")return t.Notice;
-            if(t.Live)return t.HasQueue?"排队 "+t.Outbox.Count:"进行中";
-            if(t.Sending)return "发送中";
-            if(t.Reading)return "读取中";
-            if(t.HasQueue)return "排队 "+t.Outbox.Count;
-            if(t.Draft.Length>0||t.Image!="")return "草稿";
+            if(t.Live)return t.HasQueue?L.T("排队 ","Queued · ")+t.Outbox.Count:L.T("进行中","Running");
+            if(t.Sending)return L.T("发送中","Sending");
+            if(t.Reading)return L.T("读取中","Loading");
+            if(t.HasQueue)return L.T("排队 ","Queued · ")+t.Outbox.Count;
+            if(t.Draft.Length>0||t.Image!="")return L.T("草稿","Draft");
             return "";
         }
         private void Message(string value)
@@ -135,6 +138,8 @@ namespace DeskRewind
             if(!demo)folderLauncher=LaunchFolder;
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("DeskRewind.Studio.xaml"))
                 Root=(Grid)XamlReader.Load(stream);
+            ApplyShellLanguage();
+            B("LanguageChoice").Click+=delegate{ChooseLanguage();};
             using(var icon=StudioArt.CreateIcon())
             {
                 var src=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
@@ -155,8 +160,8 @@ namespace DeskRewind
             B("Attach").Click+=delegate{SelectImage();};
             B("Models").Click+=delegate{if(active!=null)ChooseModel(active);};
             B("Attachment").Click+=delegate{if(active!=null){ClearAttachment(active);Header();}};
-            B("Details").Click+=delegate{ShowInfo("本机连接",accountSummary+"\n\n"+configSummary+"\n技能    "+skillsSummary+"\nMCP    "+mcpSummary+
-                "\n\n对话由本机 Codex 服务提供。此处显示服务报告的配置，不保证包含桌面端专属工具或全部插件。普通 ChatGPT 历史未接入。\n\n本地工位、别名和阅读位置由 Windows 用户加密保护。草稿只存内存。");};
+            B("Details").Click+=delegate{ShowInfo(L.T("本机连接","Local connection"),accountSummary()+"\n\n"+configSummary()+modelSummary()+restoreWarning()+L.T("\n技能    ","\nSkills    ")+skillsSummary()+"\nMCP    "+mcpSummary()+
+                L.T("\n\n对话由本机 Codex 服务提供。此处显示服务报告的配置，不保证包含桌面端专属工具或全部插件。普通 ChatGPT 历史未接入。\n\n本地工位、别名和阅读位置由 Windows 用户加密保护。草稿只存内存。","\n\nDeskRewind uses your local Codex service. It may not have every desktop tool or plugin. ChatGPT history isn’t available here.\n\nWindows protects saved tabs, local names and reading positions with your user account. Drafts only stay in memory."));};
             Ui<TextBox>("Search").TextChanged+=delegate{
                 Display(Txt("Hint"),Query.Length==0);
                 searchDelay.Stop();++indexGeneration;searchDelay.Start();
@@ -204,7 +209,7 @@ namespace DeskRewind
         }
         internal Window Open()
         {
-            window=new Window{Title="DeskRewind Studio   ·   0.4.14",Width=Math.Min(1320,SystemParameters.WorkArea.Width),
+            window=new Window{Title="DeskRewind Studio   ·   0.5.0",Width=Math.Min(1320,SystemParameters.WorkArea.Width),
                 Height=Math.Min(890,SystemParameters.WorkArea.Height),MinHeight=620,MinWidth=900,Content=Root,
                 WindowStartupLocation=WindowStartupLocation.CenterScreen,Icon=Ui<Image>("Logo").Source};
             officeTimer.Tick+=delegate{AdvanceOffice();};
@@ -223,10 +228,10 @@ namespace DeskRewind
         private void Welcome()
         {
             var panel=new StackPanel{VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center};
-            var title=Text("今天，接着做什么？",25,"#29293B");title.FontWeight=FontWeights.Bold;panel.Children.Add(title);
-            var blurb=Text("从左侧选对话，输入框左边就会出现思考强度旋钮。",14,"#787990");
+            var title=Text(L.T("今天，接着做什么？","Where did you leave off?"),25,"#29293B");title.FontWeight=FontWeights.Bold;panel.Children.Add(title);
+            var blurb=Text(L.T("从左侧选对话，输入框左边就会出现思考强度旋钮。","Open a chat to see the effort dial beside the message box."),14,"#787990");
             blurb.Margin=new Thickness(0,13,0,18);panel.Children.Add(blurb);
-            var tip=Text("Ctrl + K   搜索       Ctrl + 1 – 6   切换工位",12,"#6755CC");panel.Children.Add(tip);
+            var tip=Text(L.T("Ctrl + K   搜索       Ctrl + 1 – 6   切换工位","Ctrl + K   Search       Ctrl + 1 – 6   Switch tabs"),12,"#6755CC");panel.Children.Add(tip);
             Ui<Border>("Body").Child=panel;
         }
         private void UpdatePlayback()
@@ -258,7 +263,7 @@ namespace DeskRewind
         {
             var strip=Ui<System.Windows.Controls.Primitives.UniformGrid>("Room");
             Display(strip,prefs.Office);
-            B("Office").Content=prefs.Office?"收起办公室":"像素办公室";
+            B("Office").Content=prefs.Office?L.T("收起办公室","Hide office"):L.T("像素办公室","Office");
             Display(Ui<Grid>("Teams"),prefs.Office&&tabs.Count>0);
             if(!prefs.Office){officeTimer.Stop();return;}
             int n=Math.Max(5,tabs.Count);
@@ -289,7 +294,7 @@ namespace DeskRewind
                     rooms[key]=frames;
                 }
                 var art=frames[0];
-                string tip=seat==null?"新建对话":Label(seat)+"\n"+RoleName(role)+"   "+(seat.Completed?"本轮完成":Badge(seat))+"\n右键更换工位工具";
+                string tip=seat==null?L.T("新建对话","New chat"):Label(seat)+"\n"+RoleName(role)+"   "+(seat.Completed?L.T("本轮完成","Done"):Badge(seat))+L.T("\n右键更换工位工具","\nRight-click to change the desk setup");
                 if(i<strip.Children.Count){
                     var existing=(Button)strip.Children[i];
                     if(existing.Tag==seat){
@@ -326,7 +331,7 @@ namespace DeskRewind
         {
             LibraryStyle();if(showingTree){RenderProjects();return;}
             var list=Ui<StackPanel>("Library");
-            Txt("Count").Text=(Query==""?"最近对话":"搜索结果")+"   "+recent.Count;
+            Txt("Count").Text=(Query==""?L.T("最近对话","Recent"):L.T("搜索结果","Results"))+"   "+recent.Count;
             if(list.Children.Count<recent.Count||recent.Where((item,i)=>i>=list.Children.Count||!rows.ContainsKey(item)||list.Children[i]!=rows[item]).Any()){
                 list.Children.Clear();rows.Clear();
             }
@@ -357,10 +362,10 @@ namespace DeskRewind
             }
             while(list.Children.Count>recent.Count)list.Children.RemoveAt(list.Children.Count-1);
             if(!String.IsNullOrEmpty(nextIndex)){
-                if(nextPage==null)nextPage=ButtonFor("加载更多对话  ↓",async delegate{await LoadIndex(true);});
+                if(nextPage==null)nextPage=ButtonFor(L.T("加载更多对话  ↓","More chats  ↓"),async delegate{await LoadIndex(true);});
                 list.Children.Add(nextPage);
             }
-            else if(recent.Count==0&&connected)list.Children.Add(Text("   暂无匹配的本机对话",12,"#8C8DA0"));
+            else if(recent.Count==0&&connected)list.Children.Add(Text(L.T("   暂无匹配的本机对话","   No matching chats"),12,"#8C8DA0"));
         }
         private void Repaint()
         {
@@ -376,7 +381,7 @@ namespace DeskRewind
                 }else{
                 var b=ButtonFor("",()=>Select(t));b.Tag=stamp;b.Padding=new Thickness(10,4,8,4);b.Margin=new Thickness(5,6,5,5);
                 b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-                b.ToolTip=Label(t)+"    Ctrl + "+(tabs.IndexOf(t)+1)+"\n右键管理工位";
+                b.ToolTip=Label(t)+"    Ctrl + "+(tabs.IndexOf(t)+1)+L.T("\n右键管理工位","\nRight-click for tab options");
                 b.Background=Paint(selected?"#F9FAF7":"#DADBD8");
                 b.MouseRightButtonUp+=delegate{Customize(t);};
                 var line=new DockPanel();
@@ -400,7 +405,7 @@ namespace DeskRewind
             }
             TrimPanel(row,index);
             while(row.Children.Count<5){
-                var b=ButtonFor("＋  新对话",NewChat);b.IsEnabled=connected;b.HorizontalContentAlignment=HorizontalAlignment.Center;
+                var b=ButtonFor(L.T("＋  新对话","+  New chat"),NewChat);b.IsEnabled=connected;b.HorizontalContentAlignment=HorizontalAlignment.Center;
                 b.Margin=new Thickness(5,6,5,5);b.Foreground=Paint("#808098");b.Background=Paint("#F9F9FC");row.Children.Add(b);
             }
             Display(Ui<Border>("Notices"),inbox.Children.Count>0);Header();ProgressChanged();
@@ -412,12 +417,12 @@ namespace DeskRewind
             B("Customize").IsEnabled=t!=null;
             B("Sync").IsEnabled=connected&&t!=null&&!t.New&&!t.Busy&&!t.Reading;
             B("Older").IsEnabled=connected&&t!=null&&!String.IsNullOrEmpty(t.More)&&!t.Reading&&!t.Busy&&!t.Unknown;
-            Txt("Headline").Text=t==null?"我的工作台":Label(t);
+            Txt("Headline").Text=t==null?L.T("我的工作台","Workspace"):Label(t);
             Display(Ui<Grid>("Composer"),t!=null);
             if(t==null){Display(B("Stop"),false);Display(B("Sync"),true);}
             RefreshFolderButton(t);ShowDraft(t);DrawQueue(t);
-            if(t==null){Txt("Context").Text="本机 Codex";Txt("Context").ToolTip=null;return;}
-            Txt("Context").Text=(t.New?"新对话":t.Live?"执行中":t.Attached?"已连接":"本机历史")+"   /   "+MembershipLabel(t)+(t.Detail!=""?"    ·    "+t.Detail:"");
+            if(t==null){Txt("Context").Text=L.T("本机 Codex","Local Codex");Txt("Context").ToolTip=null;return;}
+            Txt("Context").Text=(t.New?L.T("新对话","New chat"):t.Live?L.T("执行中","Running"):t.Attached?L.T("已连接","Connected"):L.T("本机历史","Local history"))+"   /   "+MembershipLabel(t)+(t.Detail!=""?"    ·    "+t.Detail:"");
             Txt("Context").ToolTip=t.Folder;
             bool locked=t.Sending||t.Steering;
             bool ready=connected&&t.Ready&&!locked&&!t.Reading&&loggedIn&&!t.Unknown;
@@ -425,11 +430,11 @@ namespace DeskRewind
             B("Enqueue").IsEnabled=ready&&(t.Live||t.HasQueue)&&!t.External;
             Display(B("Stop"),t.Live||t.Prompts.Count>0);
             Display(B("Sync"),!t.Live&&t.Prompts.Count==0);
-            B("Stop").Content=t.Prompts.Count>0?"处理请求":"停止";
+            B("Stop").Content=t.Prompts.Count>0?L.T("处理请求","Review"):L.T("停止","Stop");
             B("Stop").IsEnabled=connected&&!locked;
             B("Mention").IsEnabled=B("Attachment").IsEnabled=B("Attach").IsEnabled=!locked;
             if(locked)CloseMentions();
-            Txt("ComposerNote").Text=t.Live?"发送可立即补充":"Ctrl + Enter 发送";
+            Txt("ComposerNote").Text=t.Live?L.T("发送可立即补充","Ctrl + Enter to steer"):L.T("Ctrl + Enter 发送","Ctrl + Enter to send");
             ModelLabel(t);ChromeStatus(t);
             UpdateDial(t);
             Display(B("Attachment"),t.Image!="");

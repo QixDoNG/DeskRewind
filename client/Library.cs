@@ -19,7 +19,7 @@ namespace DeskRewind
         {
             if(starting||shutting)return;
             // A reconnect without reconciling active turns could duplicate a send.
-            if(pipe!=null&&tabs.Count>0){Message("连接中断，请先复制草稿并重启工作台，再核对历史记录。");return;}
+            if(pipe!=null&&tabs.Count>0){Message(L.T("连接中断，请先复制草稿并重启工作台，再核对历史记录。","Connection lost. Copy your drafts, restart DeskRewind and check chat history before resending."));return;}
             starting=true;B("Refresh").IsEnabled=false;
             LoadFocus(null);
             Ui<StackPanel>("Library").IsEnabled=false;
@@ -29,18 +29,18 @@ namespace DeskRewind
                 if(pipe!=null){
                     var prev=pipe;pipe=null;prev.Dispose();
                     catalog.Clear();recent.Clear();warm.Clear();nextIndex=null;progressIndex.Clear();
-                    prefs=new ViewState();settings=null;savedView="";RenderLibrary();
+                    prefs=new ViewState();settings=null;restoreWarning=()=>"";savedView="";RenderLibrary();
                 }
                 if(!preview)Directory.CreateDirectory(ViewState.Root);
                 string exe=Pipe.FindExecutable();
-                if(exe==null){Offline("未发现官方 Codex CLI。请先安装并登录，再点左侧刷新。");return;}
+                if(exe==null){Offline(L.State("未发现官方 Codex CLI。请先安装并登录，再点左侧刷新。","Codex CLI not found. Install it and sign in, then refresh the sidebar."));return;}
                 var session=new Pipe(exe,preview?Environment.CurrentDirectory:ViewState.Root);
                 pipe=session;
                 session.Incoming+=packet=>Root.Dispatcher.BeginInvoke(new Action(delegate{
                     if(!shutting&&pipe==session)ProcessEvent(packet);
                 }));
                 session.Disconnected+=()=>Root.Dispatcher.BeginInvoke(new Action(delegate{
-                    if(!shutting&&pipe==session)Offline("与 Codex 的连接已断开，请先核对任务状态。");
+                    if(!shutting&&pipe==session)Offline(L.State("与 Codex 的连接已断开，请先核对任务状态。","Disconnected from Codex. Check your tasks before continuing."));
                 }));
                 await Api.Begin(session);
                 if(shutting)return;
@@ -55,15 +55,16 @@ namespace DeskRewind
                 if(settings!=null)
                 {
                     try{prefs=ViewState.Load(settings);}
-                    catch{settings=null;Message("未能解密阅读进度。原文件已保留。");}
+                    catch{settings=null;Message(L.T("未能解密阅读进度。原文件已保留。","Couldn’t unlock your saved reading positions. The original file is intact."));}
                 }
                 connected=true;
-                accountSummary=account.S("type")=="chatgpt"?"ChatGPT  ·  "+(plan!=""?Char.ToUpperInvariant(plan[0])+plan.Substring(1):"已登录"):
-                    loggedIn?"Codex  ·  "+account.S("type"):"尚未登录 Codex";
-                Txt("Account").Text=accountSummary;
-                accountSummary+="\n当前引擎    "+(exe.EndsWith(@"\app\resources\codex.exe",StringComparison.OrdinalIgnoreCase)?"桌面版内置 Codex":"独立安装的 Codex CLI");
+                string accountType=account.S("type");
+                accountLabel=()=>accountType=="chatgpt"?"ChatGPT  ·  "+(plan!=""?Char.ToUpperInvariant(plan[0])+plan.Substring(1):L.T("已登录","Signed in")):
+                    loggedIn?"Codex  ·  "+accountType:L.T("尚未登录 Codex","Sign in to Codex");
+                Txt("Account").Text=accountLabel();
+                accountSummary=()=>accountLabel()+L.T("\n当前引擎    ","\nEngine    ")+(exe.EndsWith(@"\app\resources\codex.exe",StringComparison.OrdinalIgnoreCase)?L.T("桌面版内置 Codex","Bundled with the Codex app"):L.T("独立安装的 Codex CLI","Standalone Codex CLI"));
                 Ui<System.Windows.Shapes.Ellipse>("LED").Fill=Paint(loggedIn?"#23AC85":"#D98C32");
-                Message(loggedIn?"已连接本机 Codex  ·  点击对话读取历史，发送时才接手":"仅浏览本机历史。请在官方 CLI 登录后重新启动。");
+                Message(loggedIn?L.T("已连接本机 Codex  ·  点击对话读取历史，发送时才接手","Connected to Codex. Open a chat to read it. You’ll be asked before sending."):L.T("仅浏览本机历史。请在官方 CLI 登录后重新启动。","Read-only history. Sign in with the Codex CLI and restart DeskRewind."));
                 StartQuota(session,account.S("type"));
                 ModelInfo(session);SkillsInfo(session);McpInfo(session);
                 var restore=prefs.Tabs.ToArray();var last=prefs.Current;
@@ -78,7 +79,7 @@ namespace DeskRewind
                 }
                 if(tabs.Count<restore.Length){
                     settings=null;
-                    configSummary+=" 部分旧工位暂不可访问，已暂停保存，保留旧记录。";
+                    restoreWarning=()=>L.T(" 部分旧工位暂不可访问，已暂停保存，保留旧记录。"," Some tabs couldn’t be restored. Saving is paused to keep your previous session intact.");
                 }
                 starting=false;
                 if(tabs.Count>0)Select(tabs.FirstOrDefault(t=>t.Id==last)??tabs[0]);
@@ -103,26 +104,28 @@ namespace DeskRewind
         private void Offline(string reason)
         {
             connected=false;loggedIn=false;foreach(var x in tabs)PauseQueue(x);
-            ClearQuota("尚未连接");
-            Txt("Account").Text="未连接";accountSummary=reason;Txt("Health").Text="请检查官方 Codex CLI";
+            ClearQuota(L.State("尚未连接","Not connected"));
+            Txt("Account").Text=L.T("未连接","Offline");accountSummary=()=>L.Relabel(reason);Txt("Health").Text=L.T("请检查官方 Codex CLI","Check your Codex CLI installation");
             Ui<System.Windows.Shapes.Ellipse>("LED").Fill=Paint("#DA804F");
             Message(reason);Repaint();
         }
-        private void Health(){if(connected)Txt("Health").Text=skillsSummary+"   ·   "+mcpSummary;}
+        private void Health(){if(connected)Txt("Health").Text=skillsSummary()+"   ·   "+mcpSummary();}
         private async void SkillsInfo(Pipe current)
         {
             try{
                 var r=await current.Call("skills/list",new {forceReload=false});
-                if(pipe==current)skillsSummary=r.Rows("data").SelectMany(row=>row.Rows("skills")).Count()+" 项技能";
-            }catch{if(pipe==current)skillsSummary="技能未确认";}
+                int count=r.Rows("data").SelectMany(row=>row.Rows("skills")).Count();
+                if(pipe==current)skillsSummary=()=>L.Count(count," 项技能","skill");
+            }catch{if(pipe==current)skillsSummary=()=>L.T("技能未确认","Skills unavailable");}
             Health();
         }
         private async void McpInfo(Pipe current)
         {
             try{
                 var r=await current.Call("mcpServerStatus/list",new {limit=64,detail="toolsAndAuthOnly"},45000);
-                if(pipe==current)mcpSummary=r.Rows("data").Count()+(r.S("nextCursor")!=""?"+":"")+" 个 MCP 服务";
-            }catch{if(pipe==current)mcpSummary="MCP 未确认";}
+                int count=r.Rows("data").Count();bool more=r.S("nextCursor")!="";
+                if(pipe==current)mcpSummary=()=>more?count+"+"+L.T(" 个 MCP 服务"," MCP servers"):L.Count(count," 个 MCP 服务","MCP server");
+            }catch{if(pipe==current)mcpSummary=()=>L.T("MCP 未确认","MCP unavailable");}
             Health();
         }
         private async Task<bool> LoadIndex(bool append)
@@ -160,13 +163,13 @@ namespace DeskRewind
             string summary=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(prefs);
             if(savedView==summary)return;
             try{prefs.Save(settings);savedView=summary;}
-            catch{Message("无法保存本地阅读位置。请检查目录权限。");}
+            catch{Message(L.T("无法保存本地阅读位置。请检查目录权限。","Couldn’t save your reading position. Check folder permissions."));}
         }
         private bool MakeRoom()
         {
             if(tabs.Count<6)return true;
             var candidate=warm.Concat(tabs).FirstOrDefault(t=>tabs.Contains(t)&&t!=active&&!t.New&&!t.Busy&&!t.HasQueue&&!Pasting(t)&&!t.Reading&&t.Draft==""&&t.Image==""&&t.Notice=="");
-            if(candidate==null){Message("六个工位都有任务或草稿。请先收起一个空闲工位。");return false;}
+            if(candidate==null){Message(L.T("六个工位都有任务或草稿。请先收起一个空闲工位。","All six tabs have work in progress or drafts. Close an idle tab first."));return false;}
             tabs.Remove(candidate);return true;
         }
         private void Touch(Chat t)
@@ -193,8 +196,8 @@ namespace DeskRewind
             body.Child=t.View;
             Repaint();
             if(!t.Ready&&!t.Reading&&!t.New&&connected&&!preview)ReadOnSelect(t);
-            else Message(t.New?(t.Folder==""?"直接输入即可。首次发送时按标题建文件夹，也可以点「用已有目录」。":"选择的工作目录只用于这个新对话。首次发送会创建 Codex 会话。"):
-                t.Attached?"本机 Codex   ·   草稿仅在本次运行中保留":"已恢复阅读位置   ·   同一对话在多个客户端同时操作可能产生冲突");
+            else Message(t.New?(t.Folder==""?L.T("直接输入即可。首次发送时按标题建文件夹，也可以点「用已有目录」。","Start typing. Your first message creates a folder named after the chat. Or choose Use folder."):L.T("选择的工作目录只用于这个新对话。首次发送会创建 Codex 会话。","This folder applies to this chat only. The first message creates the chat in Codex.")):
+                t.Attached?L.T("本机 Codex   ·   草稿仅在本次运行中保留","Local Codex   ·   Drafts stay in memory until you quit"):L.T("已恢复阅读位置   ·   同一对话在多个客户端同时操作可能产生冲突","Reading position restored   ·   Send from one client at a time to avoid conflicts"));
         }
         private async void ReadOnSelect(Chat t){await Read(t,false);}
         private async Task Read(Chat t,bool older)
@@ -204,7 +207,7 @@ namespace DeskRewind
             string anchor;
             if(t.Ready)anchor=t.View.Anchor();else prefs.Anchors.TryGetValue(t.Id,out anchor);
             string goal=Transcript.AnchorKey(anchor);
-            t.Reading=true;t.Detail=older?"读取上文…":"读取消息…";
+            t.Reading=true;t.Detail=older?L.State("读取上文…","Loading earlier messages…"):L.State("读取消息…","Loading chat…");
             if(t==active)Message(t.Detail);Header();
             try
             {
@@ -239,11 +242,11 @@ namespace DeskRewind
                     }
                 }
                 t.Ready=true;t.More=cursor;
-                t.Detail=!older&&goal!=null&&!view.ContainsKey(goal)?"继续加载上文可查找旧位置":t.External?"上次任务可能未结束":"";
-                if(t==active)Message(t.External?"检测到未结束的记录。请核对原任务，发送前将确认并行风险。":
-                    older?"已加载上文，阅读位置保留。":"正在浏览本机历史   ·   首次发送前会确认是否接手");
+                t.Detail=!older&&goal!=null&&!view.ContainsKey(goal)?L.State("继续加载上文可查找旧位置","Load earlier messages to find your saved position"):t.External?L.State("上次任务可能未结束","The last task may still be running"):"";
+                if(t==active)Message(t.External?L.T("检测到未结束的记录。请核对原任务，发送前将确认并行风险。","This chat may still be active elsewhere. Check the task before sending. We’ll ask before you continue."):
+                    older?L.T("已加载上文，阅读位置保留。","Earlier messages loaded. You’re still where you left off."):L.T("正在浏览本机历史   ·   首次发送前会确认是否接手","Browsing local history. We’ll ask before you send the first message from here."));
             }
-            catch(Exception e){t.Detail="读取失败，可重试";if(t==active)Message(Json.Error(e));}
+            catch(Exception e){t.Detail=L.State("读取失败，可重试","Couldn’t load. Try again.");if(t==active)Message(Json.Error(e));}
             finally{t.Reading=false;Repaint();}
         }
         private void NewChat()
@@ -254,19 +257,19 @@ namespace DeskRewind
         private void CreateDraft(string folder,string projectId)
         {
                 if(!MakeRoom())return;
-                var t=new Chat("new-"+Guid.NewGuid().ToString("N"),"新对话"){Folder=folder,ParentFolder=DefaultParent,Ready=true,View=new Transcript()};
+                var t=new Chat("new-"+Guid.NewGuid().ToString("N"),""){Folder=folder,ParentFolder=DefaultParent,Ready=true,View=new Transcript()};
                 if(projectId!=""){
                     prefs.LocalTeams[t.Id]=projectId;
                     var project=projects.Find(projectId);
                     t.DraftProjectId=project==null?"":project.ServerId;
                 }
-                t.View.Append("intro","system","在这里写下第一个任务，或添加一张参考图。");
+                t.View.AppendCaption("intro","system",()=>L.T("在这里写下第一个任务，或添加一张参考图。","Write your first message or attach a reference image."));
                 Select(t);Draft.Focus();
         }
         private void SelectImage()
         {
             var t=active;if(t==null)return;
-            var dialog=new Microsoft.Win32.OpenFileDialog{Title="附上本机图片",Filter="图片|*.png;*.jpg;*.jpeg;*.webp",Multiselect=false};
+            var dialog=new Microsoft.Win32.OpenFileDialog{Title=L.T("附上本机图片","Attach an image"),Filter=L.T("图片|*.png;*.jpg;*.jpeg;*.webp","Images|*.png;*.jpg;*.jpeg;*.webp"),Multiselect=false};
             if(dialog.ShowDialog(window)==true){ReplaceAttachment(t,dialog.FileName);Header();}
         }
         private void Customize(Chat t)
@@ -276,7 +279,7 @@ namespace DeskRewind
             menu.Items.Add(field);
             Action apply=delegate{if(!String.IsNullOrWhiteSpace(field.Text))prefs.Aliases[t.Id]=field.Text.Trim();else prefs.Aliases.Remove(t.Id);if(t.New)t.DraftTitle=field.Text.Trim();menu.IsOpen=false;Repaint();Persist();};
             field.KeyDown+=delegate(object sender,KeyEventArgs e){if(e.Key==Key.Enter){apply();e.Handled=true;}};
-            var save=new MenuItem{Header="保存本地短名"};save.Click+=delegate{apply();};menu.Items.Add(save);
+            var save=new MenuItem{Header=L.T("保存本地短名","Save tab name")};save.Click+=delegate{apply();};menu.Items.Add(save);
             var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(9,6,9,6)};
             for(int n=0;n<palette.Length;n++){
                 int i=n;
@@ -286,11 +289,11 @@ namespace DeskRewind
                 row.Children.Add(chip);
             }
             menu.Items.Add(row);AddRoleMenu(menu,t);
-            var end=new MenuItem{Header="回到最新消息"};end.Click+=delegate{if(t.View!=null)t.View.Bottom();};menu.Items.Add(end);
-            var hide=new MenuItem{Header="收起工位",IsEnabled=!t.Busy&&!t.HasQueue&&!t.Reading&&!Pasting(t)};
+            var end=new MenuItem{Header=L.T("回到最新消息","Jump to latest")};end.Click+=delegate{if(t.View!=null)t.View.Bottom();};menu.Items.Add(end);
+            var hide=new MenuItem{Header=L.T("收起工位","Close tab"),IsEnabled=!t.Busy&&!t.HasQueue&&!t.Reading&&!Pasting(t)};
             hide.Click+=delegate{
                 if(t.Busy||t.HasQueue||t.Reading||Pasting(t))return;
-                if(t.HasDraft&&MessageBox.Show(window,"收起将丢弃这份未发送的草稿。确定吗？","收起工位",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                if(t.HasDraft&&MessageBox.Show(window,L.T("收起将丢弃这份未发送的草稿。确定吗？","Closing this tab discards the unsent draft. Close it anyway?"),L.T("收起工位","Close tab"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 t.Draft="";t.Mentions.Clear();ClearAttachment(t);tabs.Remove(t);
                 if(t==active){Remember(t);active=null;if(tabs.Any())Select(tabs.Last());else Welcome();}
                 if(t.New){warm.Remove(t);prefs.Colors.Remove(t.Id);prefs.Roles.Remove(t.Id);prefs.LocalTeams.Remove(t.Id);prefs.Aliases.Remove(t.Id);}

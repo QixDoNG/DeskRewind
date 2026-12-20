@@ -41,7 +41,7 @@ namespace DeskRewind
     {
         private sealed class ProjectMismatch : Exception
         {
-            internal ProjectMismatch():base("项目或工作目录与原记录不一致，未发送。请点左侧刷新，核对后再试。"){}
+            internal ProjectMismatch():base(L.T("项目或工作目录与原记录不一致，未发送。请点左侧刷新，核对后再试。","Nothing sent. The folder or project no longer matches the original. Refresh the sidebar and check before trying again.")){}
             internal ProjectMismatch(string reason):base(reason){}
         }
 
@@ -57,7 +57,7 @@ namespace DeskRewind
             var selected=projects.Find(local);
             if(project==null||selected==null||t.DraftProjectId==""||
                 project.ServerId!=t.DraftProjectId||selected.ServerId!=project.ServerId||selected.Name!=project.Name)
-                throw new ProjectMismatch("无法确认所选项目的 Codex 编号，未发送。请刷新后再点项目旁的 ＋，或在官方 Codex 新建后接续。");
+                throw new ProjectMismatch(L.T("无法确认所选项目的 Codex 编号，未发送。请刷新后再点项目旁的 ＋，或在官方 Codex 新建后接续。","Nothing sent. Couldn’t verify the Codex project ID. Refresh, then click + next to the project. You can also start the chat in Codex and resume it here."));
             var read=await pipe.Call("project/read",new{projectId=project.ServerId});
             if(!ProjectCatalog.VerifiedProject(project,read.M("project"),t.Folder))
                 throw new ProjectMismatch();

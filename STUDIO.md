@@ -1,12 +1,18 @@
-# DeskRewind Studio 0.4.14 · 使用指南
+# DeskRewind Studio 0.5.0 · 使用指南
 
 **切换对话，思路不断。** Studio 把已载入的本机 Codex 对话留在单独的工位里。每个工位有自己的阅读位置和输入框。首次打开历史时仍然需要读取。
 
+[English guide](#english-guide)
+
+## 随时换一种语言
+
+点左上角的 **中 / EN**，选「简体中文」或 **English**，当即生效。选「跟随 Windows」时，中文系统显示简体中文，其余系统显示英文。工作台记得你的选择。正在跑的任务照常进行，对话、手记、草稿都保留原文。模型用哪种语言回答，仍由你和它约定。
+
 ## 下载与启动
 
-1. 准备好 Windows 10 或 11、.NET Framework 4.8 和已登录的 Codex。工作台优先使用官方桌面版自带的 Codex 引擎，也支持独立安装的 Codex CLI。Studio 的界面为中文。
-2. 在项目的 Releases 页面找到对应版本，在 Assets 里选择 **DeskRewind-Studio-0.4.14-windows.zip**。名称含 source 的压缩包供开发者使用。当前预览版未签名，请核对下载来源和 SHA-256。无法确认来源时先不要运行。
-3. 完整解压到自己的文件夹，双击 **DeskRewind-Studio.exe**。左上角应显示 **v0.4.14**。不需要运行安装脚本或注册计划任务。
+1. 准备好 Windows 10 或 11、.NET Framework 4.8 和已登录的 Codex。工作台优先使用官方桌面版自带的 Codex 引擎，也支持独立安装的 Codex CLI。
+2. 本版免安装包名为 **DeskRewind-Studio-0.5.0-windows.zip**。名称含 source 的压缩包供开发者使用。当前预览版未签名，请核对下载来源和 SHA-256。无法确认来源时先不要运行。
+3. 完整解压到自己的文件夹，双击 **DeskRewind-Studio.exe**。左上角应显示 **v0.5.0**。不需要运行安装脚本或注册计划任务。
 4. 在「最近」点开两条对话。在第一条里向上滚动并写半句话，再按 Ctrl + 2 和 Ctrl + 1。可以先这样体验切换，全程无需发消息。
 
 ## 更新或移除
@@ -157,10 +163,35 @@ Studio 一次只运行一个实例。升级前先等任务结束、检查队列�
 - 可识别登录邮箱时，Windows 当前用户加密保存工位、短名、颜色、工具外观、项目显示偏好和阅读位置，位于 `%LOCALAPPDATA%\DeskRewind\Studio`。Studio 不另存聊天正文或草稿。退出会断开本次服务，执行中的工作可能中止。删除程序不会删除官方记录。
 - 本项目为独立开源客户端，目前使用实验性接口。暂不建议卸载官方应用或 CLI。
 
-## English quick start
+## English guide
 
-Use the Windows ZIP from Releases, extract all files and open **DeskRewind-Studio.exe**. The included START-HERE.txt explains the controls in English and Chinese. On upgrade, save drafts and drain queues before closing the old window. Extract the new build into a separate directory.
+### Get started
 
-Press Ctrl + G to see existing projects, mark priorities or remove a project from the overview. Add achievements to the gallery manually, select a cover and export a day as a standalone HTML journal.
+You’ll need Windows 10 or 11, .NET Framework 4.8 and a signed-in local Codex installation. Studio can use the runtime that ships with Codex Desktop or a standalone Codex CLI. Check the source and checksum before running this unsigned preview. Extract the entire Windows ZIP to its own folder and open **DeskRewind-Studio.exe**.
 
-Launch DeskRewind-Studio.exe with an installed and signed-in official Codex CLI. The preview has a Chinese interface. Choose a local conversation from the left or start a draft and optionally pick a title and parent folder. Ctrl + K searches, Ctrl + 1 through 6 changes seats and Ctrl + Enter sends. Check the target and local policy first. Use Ctrl + O to open the current workspace and Ctrl + V to attach a screenshot. During generation Ctrl + Enter steers the active turn and Ctrl + Shift + Enter queues another turn. Concurrent writes from two clients can conflict. In-app alerts follow the originating seat. Ordinary ChatGPT history and official desktop notification clicks are outside Studio's scope.
+Choose **中 / EN** next to the version number in the upper left. Select **English**, **简体中文** or **Use Windows language**. Studio remembers your choice on this PC. The Windows setting uses Simplified Chinese on Chinese-language systems and English elsewhere. You can switch mid-task. The language menu changes Studio’s controls and messages. Your chats, project names, drafts and Codex preferences stay as you left them.
+
+### Pick up where you left off
+
+Open a chat from **Recent**. Scroll up, start a sentence, then open another chat. Press **Ctrl + 1** to return to the first tab. You can keep up to six chats open. Your draft and reading position stay with each tab. The first time you open a conversation, Studio still needs to read its history.
+
+- Press **Ctrl + K** to find a chat. Expand a project to see its first five chats. Use **Show all** for the rest.
+- Select **New chat** to get straight to writing. Give the chat a title if you want to name its folder. Use **Ctrl + O** to open the current folder.
+- Click a desk in the pixel office to go to its chat. A question mark means someone needs your input. **Hide office** pauses the animation and frees up space.
+- Choose **Overview** or press **Ctrl + G**. Star a project to move it up, record progress in your own words and set a reminder. **Gallery** collects the entries you choose. Pick a cover and export a day’s work as an HTML journal.
+
+### Send now or come back to it
+
+**Enter** adds a line. **Ctrl + V** pastes a screenshot. Choose a model and use the **Effort** dial to see the levels that model supports. The Send button matches the dial. Check the tab, folder, account and permissions before sending. A request can spend quota, run commands or change files.
+
+| What you want to do | Button | Keyboard |
+| --- | --- | --- |
+| Start a task | Send | Ctrl + Enter |
+| Change course while it’s running | Steer | Ctrl + Enter |
+| Give Codex a follow-up after the task succeeds | Queue | Ctrl + Shift + Enter |
+
+Changing effort during a task affects the next turn. The current turn keeps its original setting. In-app alerts take you back to the chat that needs attention. Some browser tools depend on the official host. Studio cannot redirect official desktop notifications or open ordinary ChatGPT history.
+
+### Before you quit or upgrade
+
+Avoid sending to the same chat from two clients. Let active work finish, check your queue and copy any important drafts before closing Studio. Unsent text and queued messages stay in memory only. In the exit review, choose **Review** to go back to the relevant chat. Close the older version before opening the new one.

@@ -65,7 +65,7 @@ namespace DeskRewind
         internal static void Run(string executable,CompatibilityReport report)
         {
             if(String.IsNullOrEmpty(executable)){
-                report.LocalProblem="未找到 DR 使用的 Codex 引擎。";return;
+                report.LocalProblem=L.T("未找到 DR 使用的 Codex 引擎。","DeskRewind couldn’t find the local Codex engine.");return;
             }
             var probe=new CompatibilityProbe(executable);
             report.Desktop=Package(executable);
@@ -74,7 +74,7 @@ namespace DeskRewind
                 Directory.CreateDirectory(probe.dir);
                 try{probe.Check(report);}
                 finally{probe.Clean();}
-            }catch(Exception){report.LocalProblem="本机测试环境不可用，尚未完成核对。";}
+            }catch(Exception){report.LocalProblem=L.T("本机测试环境不可用，尚未完成核对。","Couldn’t start an isolated test. Compatibility is still unknown.");}
         }
         private void Check(CompatibilityReport result)
         {
@@ -92,24 +92,24 @@ namespace DeskRewind
                 if(new FileInfo(path).Length>ProtocolCheck.MaxBytes)throw new IOException();
                 result.LocalIssues=ProtocolCheck.Inspect(File.ReadAllText(path),true);
                 result.SchemaOk=true;
-            }catch(Exception){result.LocalProblem="未能读取引擎协议，接口变化待核实。";}
-            string step="连接";
+            }catch(Exception){result.LocalProblem=L.T("未能读取引擎协议，接口变化待核实。","Couldn’t read the engine’s API definition. Changes haven’t been checked.");}
+            string step=L.T("连接","connection");
             try{
                 using(var pipe=new Pipe(cli,dir,Prepare)){
                     Api.Begin(pipe).GetAwaiter().GetResult();
-                    step="隔离环境";
+                    step=L.T("隔离环境","sandbox");
                     var account=pipe.Call("account/read",new{refreshToken=false},10000).GetAwaiter().GetResult();
                     if(!account.ContainsKey("account")||account.Get("account")!=null)
                         throw new InvalidOperationException();
-                    step="对话索引";
+                    step=L.T("对话索引","chat index");
                     var rows=pipe.Call("thread/list",new{limit=1,useStateDbOnly=true},10000).GetAwaiter().GetResult().Get("data") as IList;
                     if(rows==null||rows.Count!=0)throw new InvalidDataException();
-                    step="项目列表";
+                    step=L.T("项目列表","project list");
                     var projects=pipe.Call("project/list",new{limit=1},10000).GetAwaiter().GetResult().Get("data") as IList;
                     if(projects==null||projects.Count!=0)throw new InvalidDataException();
                     result.SmokeOk=true;
                 }
-            }catch(Exception){result.LocalProblem+="本机"+step+"测试未通过。";}
+            }catch(Exception){result.LocalProblem+=L.T("本机","Local ")+step+L.T("测试未通过。"," test failed.");}
         }
         private void Clean()
         {

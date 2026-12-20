@@ -14,7 +14,7 @@ namespace DeskRewind
         internal Map Input;
         internal ProjectTarget Target;
         internal string Summary{
-            get{return (Image!=""?"[图片]  ":"")+Json.Short(Text,72);}
+            get{return (Image!=""?L.T("[图片]  ","[Image]  "):"")+Json.Short(Text,72);}
         }
     }
 
@@ -34,17 +34,17 @@ namespace DeskRewind
         private void SendOrQueue(Chat t)
         {
             if(t==null||t!=active||shutting||t.Sending||t.Steering)return;
-            if(Pasting(t)){Message("图片仍在读取，请稍后再发送。");return;}
+            if(Pasting(t)){Message(L.T("图片仍在读取，请稍后再发送。","Wait for the image to finish loading before sending."));return;}
             if(!t.Live&&!t.HasQueue){Submit(t);return;}
             if(!connected||!loggedIn||!t.Ready||t.Reading||t.External||t.Unknown){
-                Message("当前会话不可发送，草稿已保留。");return;
+                Message(L.T("当前会话不可发送，草稿已保留。","Can’t send in this chat right now. Your draft is safe."));return;
             }
             if(checkingModels||MissingModel&&t.Model==""){
-                Message("请先确认可用模型。");return;
+                Message(L.T("请先确认可用模型。","Choose an available model first."));return;
             }
             string text=t.Draft.Trim(),image=t.Image;
-            if(text==""&&image==""){Message("请输入排队消息或附上图片。");return;}
-            if(image!=""&&!queueImageExists(image)){Message("附件不可用，请重新选择。");return;}
+            if(text==""&&image==""){Message(L.T("请输入排队消息或附上图片。","Type a message or attach an image to queue."));return;}
+            if(image!=""&&!queueImageExists(image)){Message(L.T("附件不可用，请重新选择。","Attachment unavailable. Choose it again."));return;}
             var item=new QueuedMessage{Text=text,Image=image,Input=TurnInput(t,text,image),Target=new ProjectTarget(t,projects)};
             if(!t.HasQueue){t.QueuePaused=false;t.QueueReady=false;}
             if(t.Prompts.Count!=0)t.QueuePaused=true;
@@ -54,8 +54,8 @@ namespace DeskRewind
             editing=true;
             try{Draft.Clear();}finally{editing=false;}
             Repaint();
-            Message("已加入本工位队列，共 "+t.Outbox.Count+" 条。"+
-                (t.QueuePaused?"队列已暂停。":"前一轮成功后按顺序发送。"));
+            Message(L.T("已加入本工位队列，共 ","Queued · ")+t.Outbox.Count+L.T(" 条。"," pending. ")+
+                (t.QueuePaused?L.T("队列已暂停。","The queue is paused."):L.T("前一轮成功后按顺序发送。","Messages go out in order after each successful turn.")));
         }
 
         // "Ready" is a one-shot permission from a successful turn/completed.
@@ -104,7 +104,7 @@ namespace DeskRewind
         {
             if(!t.HasQueue||!t.QueuePaused||t.Sending||t.Steering||t.QueueSending!=null)return;
             if(!QueueAvailable(t)){
-                Message("请先检查连接、任务状态和待处理请求，再继续队列。");return;
+                Message(L.T("请先检查连接、任务状态和待处理请求，再继续队列。","Check the connection, task status and pending requests before resuming."));return;
             }
             t.QueuePaused=false;t.QueueReady=!t.Live;
             ScheduleQueue(t);Repaint();
@@ -124,15 +124,15 @@ namespace DeskRewind
                 var item=t.Outbox[0];
                 if(item.Target==null||!item.Target.Current(t,projects)){
                     PauseQueue(t);
-                    if(active==t)Message("项目或目录已变化，队列已暂停。请撤回并核对消息。");
-                    else t.Notice="核对项目";
+                    if(active==t)Message(L.T("项目或目录已变化，队列已暂停。请撤回并核对消息。","Project or folder changed. Queue paused. Remove the message and review it before trying again."));
+                    else t.Notice=L.State("核对项目","Check project");
                     Repaint();return;
                 }
                 if(!QueueAvailable(t)||item.Input.S("threadId")!=t.Id||
                     (item.Image!=""&&!queueImageExists(item.Image))){
                     PauseQueue(t);
-                    if(active==t)Message("队列已暂停，请检查会话、连接和图片附件。");
-                    else t.Notice="队列已暂停";
+                    if(active==t)Message(L.T("队列已暂停，请检查会话、连接和图片附件。","Queue paused. Check the chat, connection and attached image."));
+                    else t.Notice=L.State("队列已暂停","Queue paused");
                     Repaint();return;
                 }
                 t.QueueReady=false;t.QueueSending=item;
@@ -158,8 +158,8 @@ namespace DeskRewind
             if(active!=t||t.QueueSending==item||!t.Outbox.Contains(item)||preview)return;
             t.QueueConfirming=true;
             try{
-                var result=MessageBox.Show(window,"移除这条排队消息和它的附件？输入框里的草稿将保留。\n\n"+item.Summary,
-                    "移除排队消息",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No);
+                var result=MessageBox.Show(window,L.T("移除这条排队消息和它的附件？输入框里的草稿将保留。\n\n","Remove this message and its attachment from the queue? Your current draft won’t change.\n\n")+item.Summary,
+                    L.T("移除排队消息","Remove queued message"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No);
                 if(result==MessageBoxResult.Yes)RemovePending(t,item);
             }finally{t.QueueConfirming=false;ScheduleQueue(t);}
         }
@@ -167,11 +167,11 @@ namespace DeskRewind
         {
             if(active!=t||!t.Outbox.Contains(item)||preview)return;
             string model=item.Input.S("model"),effort=item.Input.S("effort");
-            string info=(model==""?"跟随会话":model)+(effort==""?"":"    ·    "+effort)+
-                (item.Image==""?"":"\n图片    "+item.Image);
+            string info=(model==""?L.T("跟随会话","Chat default"):model)+(effort==""?"":"    ·    "+effort)+
+                (item.Image==""?"":L.T("\n图片    ","\nImage    ")+item.Image);
             var content=new TextBox{Text=info+"\n\n"+item.Text,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,
                 VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(12),FontSize=14};
-            var dialog=new Window{Owner=window,Title="排队消息  ·  "+Label(t),Width=490,Height=310,
+            var dialog=new Window{Owner=window,Title=L.T("排队消息  ·  ","Queued message  ·  ")+Label(t),Width=490,Height=310,
                 WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=content,ShowInTaskbar=false};
             dialog.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
                 if(e.Key==System.Windows.Input.Key.Escape)dialog.Close();
@@ -186,7 +186,7 @@ namespace DeskRewind
             int i=Math.Max(0,t.Outbox.IndexOf(t.QueueSelection)),n=t.Outbox.Count;
             var item=t.Outbox[i];
             var row=new DockPanel{Margin=new Thickness(5,4,5,4)};
-            var state=Text((t.QueuePaused?"已暂停":t.QueueSending==null?"待发送":"发送中")+"  "+(i+1)+"/"+n,
+            var state=Text((t.QueuePaused?L.T("已暂停","Paused"):t.QueueSending==null?L.T("待发送","Queued"):L.T("发送中","Sending"))+"  "+(i+1)+"/"+n,
                 12,t.QueuePaused?"#8D3816":"#123F62");
             state.FontWeight=FontWeights.Bold;state.Margin=new Thickness(4,0,6,0);row.Children.Add(state);
             Func<string,Action,Button> add=delegate(string label,Action action){
@@ -194,14 +194,14 @@ namespace DeskRewind
                 b.FontSize=12;b.Foreground=Paint("#202430");b.Background=Paint("#E6E6E4");
                 DockPanel.SetDock(b,Dock.Right);row.Children.Add(b);return b;
             };
-            add(t.QueuePaused?"继续":"暂停",delegate{
+            add(t.QueuePaused?L.T("继续","Resume"):L.T("暂停","Pause"),delegate{
                 if(t.QueuePaused)ResumeQueue(t);else{PauseQueue(t);Repaint();}
             }).IsEnabled=t.QueueSending==null;
-            add("移除",()=>ConfirmRemovePending(t,item)).IsEnabled=t.QueueSending!=item;
-            add("查看",()=>InspectPending(t,item));
+            add(L.T("移除","Remove"),()=>ConfirmRemovePending(t,item)).IsEnabled=t.QueueSending!=item;
+            add(L.T("查看","View"),()=>InspectPending(t,item));
             if(n>1){
-                add("▶",delegate{t.QueueSelection=t.Outbox[(i+1)%n];DrawQueue(t);}).ToolTip="下一条";
-                add("◀",delegate{t.QueueSelection=t.Outbox[(i+n-1)%n];DrawQueue(t);}).ToolTip="上一条";
+                add("▶",delegate{t.QueueSelection=t.Outbox[(i+1)%n];DrawQueue(t);}).ToolTip=L.T("下一条","Next");
+                add("◀",delegate{t.QueueSelection=t.Outbox[(i+n-1)%n];DrawQueue(t);}).ToolTip=L.T("上一条","Previous");
             }
             // A queued turn keeps its own effort, even after the dial moves.
             string saved=item.Input.S("effort");
@@ -210,7 +210,7 @@ namespace DeskRewind
                 var label=Text(EffortName(saved),12,"#FFFFFF");
                 label.FontWeight=FontWeights.Bold;
                 row.Children.Add(new Border{Background=EffortColor(saved,signal),Child=label,
-                    Padding=new Thickness(5,1,5,1),VerticalAlignment=VerticalAlignment.Center,ToolTip="入队时的思考强度    "+saved});
+                    Padding=new Thickness(5,1,5,1),VerticalAlignment=VerticalAlignment.Center,ToolTip=L.T("入队时的思考强度    ","Effort when queued    ")+saved});
             }
             var caption=Text(item.Summary,12.5,"#252A37");caption.Margin=new Thickness(7,0,4,0);
             row.Children.Add(new Border{Background=Paint("#F7F7F4"),BorderBrush=Paint("#8C9298"),

@@ -41,7 +41,7 @@ namespace DeskRewind
         {
             Count=total;Value=current>=0&&current<total?current:-1;
             Accent=accent;
-            AutomationProperties.SetName(this,"思考强度  "+title);
+            AutomationProperties.SetName(this,L.T("思考强度  ","Reasoning effort  ")+title);
             InvalidateVisual();
         }
         private static Point PointOn(double angle,double r)
@@ -155,16 +155,16 @@ namespace DeskRewind
         private Chat dialSeat;
         private static string EffortName(string raw){
             switch(raw){
-                case "none":return "关闭";
-                case "minimal":return "极简";
-                case "low":return "轻量";
-                case "medium":return "标准";
-                case "high":return "高";
-                case "xhigh":return "超高";
-                case "max":return "最大";
-                case "ultra":return "极致";
-                case "persistent":return "持续";
-                default:return raw==""?"自动":Json.Short(raw,6);
+                case "none":return L.T("关闭","Off");
+                case "minimal":return L.T("极简","Minimal");
+                case "low":return L.T("轻量","Low");
+                case "medium":return L.T("标准","Medium");
+                case "high":return L.T("高","High");
+                case "xhigh":return L.T("超高","X-High");
+                case "max":return L.T("最大","Max");
+                case "ultra":return L.T("极致","Ultra");
+                case "persistent":return L.T("持续","Persistent");
+                default:return raw==""?L.T("自动","Auto"):Json.Short(raw,6);
             }
         }
         private Map ActiveModel(Chat t)
@@ -229,11 +229,11 @@ namespace DeskRewind
             string position=index<0?"":"   "+(index+1)+"/"+levels.Length;
             dial.IsEnabled=ready&&levels.Length>1;
             dial.Configure(levels.Length,index,name+" "+effort+position,accent);
-            Txt("EffortTitle").Text=t.Live?"下轮强度":"思考强度";
-            if(model==null&&connected&&!checkingModels&&available.Count>0)name="先选模型";
+            Txt("EffortTitle").Text=t.Live?L.T("下轮强度","Next turn"):L.T("思考强度","Effort");
+            if(model==null&&connected&&!checkingModels&&available.Count>0)name=L.T("先选模型","Pick model");
             var lamp=Ui<Border>("EffortLamp");
             lamp.Background=accent;
-            lamp.ToolTip=signal==0?null:name+"档可能消耗更多额度";
+            lamp.ToolTip=signal==0?null:name+L.T("档可能消耗更多额度"," may use more quota");
             // Use the existing status row and a non-interactive outline.
             // Changing levels must never move the caret or intercept a send.
             var warning=Ui<Border>("EffortWarning");
@@ -243,24 +243,24 @@ namespace DeskRewind
                 warning.BorderBrush=accent;
                 warning.Background=Paint(signal==1?"#FFF0C0":"#FFE1D4");
                 var warningText=Txt("EffortWarningText");
-                warningText.Text=(t.Live?"下轮 · ":"")+name+"档可能消耗更多额度";
+                warningText.Text=(t.Live?L.T("下轮 · ","Next turn · "):"")+name+L.T("档可能消耗更多额度"," may use more quota");
                 warningText.Foreground=Paint(signal==1?"#73480C":"#803427");
                 Ui<System.Windows.Shapes.Path>("EffortTriangle").Fill=accent;
             }
             var button=B("EffortChoice");
             button.IsEnabled=ready;button.Content=name+(ready?"  ▾":"");
             dial.ToolTip=button.ToolTip=ready?name+"  ·  "+effort+position+
-                "\n滚轮、拖动或方向键调档，点中心查看全部档位。\n仅作用于本工位的下一次及后续发送。":"此时没有可调整的档位。";
+                L.T("\n滚轮、拖动或方向键调档，点中心查看全部档位。\n仅作用于本工位的下一次及后续发送。","\nScroll, drag or use the arrow keys. Click the center for all levels.\nApplies to future turns in this tab only."):L.T("此时没有可调整的档位。","No effort levels available right now.");
             // Steering uses the already running turn. Never label a steering
             // action with the effort selected for a future turn.
             bool warn=signal>0&&!t.Live&&!t.Sending&&!t.Steering;
             var send=B("Submit");
             send.Background=accent;
             send.ToolTip=t.Live
-                ?"立即补充到当前任务，保持本轮强度    Ctrl + Enter\n按钮颜色表示下轮设置 · "+name
-                :"发送消息    Ctrl + Enter\n思考强度 · "+name;
+                ?L.T("立即补充到当前任务，保持本轮强度    Ctrl + Enter\n按钮颜色表示下轮设置 · ","Steer the current task without changing its effort    Ctrl + Enter\nThe button color shows the next turn’s effort · ")+name
+                :L.T("发送消息    Ctrl + Enter\n思考强度 · ","Send    Ctrl + Enter\nReasoning effort · ")+name;
             send.Padding=new Thickness(warn?10:17,4,warn?10:17,4);
-            send.Content=t.Sending||t.Steering?"发送中…":warn?"发送 · "+name+" ↑":"发送   ↑";
+            send.Content=t.Sending||t.Steering?L.T("发送中…","Sending…"):warn?L.T("发送 · ","Send · ")+name+" ↑":t.Live&&L.English?"Steer   ↑":L.T("发送   ↑","Send   ↑");
         }
         private void ChangeEffort(Chat t,string model,string value){
             if(t==null||t!=active||t.Sending||checkingModels||!connected||model!=ActiveModel(t).S("model"))return;
@@ -269,14 +269,14 @@ namespace DeskRewind
             else return;
             UpdateDial(t);
             var now=EffectiveEffort(t,ActiveModel(t));
-            Message((t.Live?"当前任务继续运行。下轮使用":"本工位使用")+EffortName(now)+"  ·  "+now);
+            Message((t.Live?L.T("当前任务继续运行。下轮使用","The current task keeps its setting. Next turn · "):L.T("本工位使用","Effort for this tab · "))+EffortName(now)+"  ·  "+now);
         }
         private void EffortMenu()
         {
             var t=active;string model=levelModel;
             if(t==null||t.Sending||levels.Length==0)return;
             var menu=new ContextMenu{PlacementTarget=dial,Placement=PlacementMode.Top};
-            var reset=new MenuItem{Header="恢复默认强度",IsChecked=!t.Efforts.ContainsKey(model)};
+            var reset=new MenuItem{Header=L.T("恢复默认强度","Use default effort"),IsChecked=!t.Efforts.ContainsKey(model)};
             reset.Click+=delegate{ChangeEffort(t,model,"");};menu.Items.Add(reset);
             menu.Items.Add(new Separator());
             string selected=EffectiveEffort(t,ActiveModel(t));

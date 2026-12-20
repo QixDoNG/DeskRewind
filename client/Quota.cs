@@ -18,9 +18,9 @@ namespace DeskRewind
             if(!Int32.TryParse(data.S("usedPercent"),out used))return null;
             var w=new QuotaWindow{Left=100-Math.Min(100,Math.Max(0,used)),Label=fallback,Reset=""};
             if(Int32.TryParse(data.S("windowDurationMins"),out minutes)&&minutes>0)
-                w.Label=minutes%1440==0?minutes/1440+" 天":minutes%60==0?minutes/60+" 小时":minutes+" 分钟";
+                w.Label=minutes%1440==0?L.Count(minutes/1440," 天","day"):minutes%60==0?L.Count(minutes/60," 小时","hour"):L.Count(minutes," 分钟","minute");
             if(Int64.TryParse(data.S("resetsAt"),out unix)&&unix>0&&unix<=253402300799L)
-                w.Reset=DateTimeOffset.FromUnixTimeSeconds(unix).ToLocalTime().ToString("M 月 d 日  HH:mm")+" 重置";
+                w.Reset=DateTimeOffset.FromUnixTimeSeconds(unix).ToLocalTime().ToString(L.T("M 月 d 日  HH:mm 重置","\'Resets\' MMM d, HH:mm"),L.Culture);
             return w;
         }
     }
@@ -30,18 +30,20 @@ namespace DeskRewind
         private readonly DispatcherTimer quotaTimer=new DispatcherTimer();
         private Pipe quotaSession;
         private bool readingQuota,quotaPending;
+        private Map displayedQuota;
+        private DateTimeOffset displayedQuotaTime;
         private string quotaInfo="",quotaStamp="";
         private DateTime quotaRead;
         private void SetupQuota()
         {
             quotaTimer.Tick+=delegate{RefreshQuota();};
             B("QuotaRefresh").Click+=delegate{RefreshQuota();};
-            B("QuotaDetails").Click+=delegate{ShowInfo("剩余额度",quotaInfo+"\n\n"+Txt("QuotaStamp").Text+"    ·    本地时间");};
-            ClearQuota("等待读取");
+            B("QuotaDetails").Click+=delegate{ShowInfo(L.T("剩余额度","Quota remaining"),quotaInfo+"\n\n"+Txt("QuotaStamp").Text+L.T("    ·    本地时间","    ·    Local time"));};
+            ClearQuota(L.State("等待读取","Waiting for usage data"));
         }
         private void ClearQuota(string reason)
         {
-            quotaTimer.Stop();quotaSession=null;
+            quotaTimer.Stop();quotaSession=null;displayedQuota=null;
             quotaPending=readingQuota=false;
             quotaInfo=quotaStamp="";
             Ui<StackPanel>("QuotaRows").Children.Clear();
@@ -49,7 +51,7 @@ namespace DeskRewind
             Txt("QuotaStamp").Text=reason;
         }
         private void StartQuota(Pipe session,string accountType){
-            ClearQuota(loggedIn?"此登录方式未提供额度":"登录后可查看");
+            ClearQuota(loggedIn?L.State("此登录方式未提供额度","Quota unavailable for this sign-in method"):L.State("登录后可查看","Sign in to see your quota"));
             if(!loggedIn||accountType!="chatgpt")return;
             quotaSession=session;RefreshQuota();
         }
@@ -72,13 +74,13 @@ namespace DeskRewind
             if(session==null||readingQuota||shutting||session!=pipe)return;
             quotaTimer.Stop();quotaPending=false;readingQuota=true;
             B("QuotaRefresh").IsEnabled=false;
-            Txt("QuotaStamp").Text="正在刷新…";
+            Txt("QuotaStamp").Text=L.State("正在刷新…","Refreshing…");
             try{
                 var response=await session.Call("account/rateLimits/read",new {excludeResetCreditDetails=true},15000);
                 if(session==quotaSession&&!shutting)ApplyQuota(response,DateTimeOffset.Now);
             }catch{
                 if(session==quotaSession&&!shutting)
-                    Txt("QuotaStamp").Text=quotaStamp==""?"暂时无法读取，点右上角重试":"刷新失败  ·  上次 "+quotaStamp;
+                    Txt("QuotaStamp").Text=quotaStamp==""?L.State("暂时无法读取，点右上角重试","Unavailable. Click Refresh to retry."):L.State("刷新失败  ·  上次 ","Refresh failed · Last check ")+quotaStamp;
             }finally{
                 if(session==quotaSession&&!shutting){
                     readingQuota=false;quotaRead=DateTime.UtcNow;
@@ -88,6 +90,7 @@ namespace DeskRewind
         }
         private void ApplyQuota(Map response,DateTimeOffset now)
         {
+            displayedQuota=response;displayedQuotaTime=now;
             var byId=response.M("rateLimitsByLimitId")??new Map();
             var main=byId.M("codex")??response.M("rateLimits");
             var groups=new List<KeyValuePair<string,Map>>();
@@ -106,27 +109,27 @@ namespace DeskRewind
                 var lines=new List<string>();
                 bool blocked=object.Equals(bucket.Get("ordinaryUsageAllowed"),false);
                 if(blocked){
-                    lines.Add("常规用量已受限");
-                    if(first)rows.Children.Add(Text("常规用量已受限",12,"#AF531D"));
+                    lines.Add(L.T("常规用量已受限","Usage limit reached"));
+                    if(first)rows.Children.Add(Text(L.T("常规用量已受限","Usage limit reached"),12,"#AF531D"));
                 }
-                foreach(var w in new[]{QuotaWindow.Read(bucket.M("primary"),"主额度"),QuotaWindow.Read(bucket.M("secondary"),"次额度")}){
+                foreach(var w in new[]{QuotaWindow.Read(bucket.M("primary"),L.T("主额度","Primary limit")),QuotaWindow.Read(bucket.M("secondary"),L.T("次额度","Secondary limit"))}){
                     if(w==null)continue;
-                    lines.Add(w.Label+"    剩余 "+w.Left+"%"+(w.Reset==""?"":"    "+w.Reset));
+                    lines.Add(w.Label+L.T("    剩余 ","    Left ")+w.Left+"%"+(w.Reset==""?"":"    "+w.Reset));
                     if(first)DrawQuota(rows,w,blocked);
                 }
                 var credits=bucket.M("credits");
-                if(object.Equals(credits.Get("unlimited"),true))lines.Add("积分不限量");
-                else if(credits.S("balance")!="")lines.Add("积分余额    "+credits.S("balance"));
+                if(object.Equals(credits.Get("unlimited"),true))lines.Add(L.T("积分不限量","Unlimited credits"));
+                else if(credits.S("balance")!="")lines.Add(L.T("积分余额    ","Credit balance    ")+credits.S("balance"));
                 int resets;
                 if(Int32.TryParse(bucket.M("rateLimitResetCredits").S("availableCount"),out resets)&&resets>=0)
-                    lines.Add("可用重置次数    "+resets);
+                    lines.Add(L.T("可用重置次数    ","Resets available    ")+resets);
                 if(lines.Count>0)details.Add(title+"\n"+String.Join("\n",lines));
             }
-            if(rows.Children.Count==0)rows.Children.Add(Text(details.Count==0?"服务未返回额度":"查看详情了解其他额度",12,"#71718F"));
+            if(rows.Children.Count==0)rows.Children.Add(Text(details.Count==0?L.T("服务未返回额度","No limits reported"):L.T("查看详情了解其他额度","See details for other limits"),12,"#71718F"));
             quotaInfo=String.Join("\n\n",details);
             B("QuotaDetails").IsEnabled=details.Count>0;
             quotaStamp=now.ToLocalTime().ToString("HH:mm");
-            Txt("QuotaStamp").Text=quotaStamp+" 更新"+(details.Count>1?"   ·   更多额度 ›":"");
+            Txt("QuotaStamp").Text=(L.English?"Updated "+quotaStamp:quotaStamp+" 更新")+(details.Count>1?L.State("   ·   更多额度 ›","   ·   More limits ›"):"");
         }
         private static void DrawQuota(StackPanel rows,QuotaWindow w,bool blocked)
         {

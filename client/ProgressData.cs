@@ -94,7 +94,7 @@ namespace DeskRewind
                 if(!prefs.Highlights.Remove(t.Id))prefs.Highlights[t.Id]=true;
                 Persist();
             }
-            progressMessage=settings==null||t.New?"星标仅在本次会话保留。":"";
+            progressMessage=settings==null||t.New?L.State("星标仅在本次会话保留。","Stars will only last until you quit."):"";
             DrawProgress();
         }
         // Do not disturb the user's sidebar search, its cursor or tab membership.
@@ -124,7 +124,7 @@ namespace DeskRewind
                         AddProgressIndex(extra);
                     }
                 }
-            }catch{if(generation==progressGeneration)progressMessage="索引读取不完整，显示已载入的对话。可点刷新重试。";}
+            }catch{if(generation==progressGeneration)progressMessage=L.State("索引读取不完整，显示已载入的对话。可点刷新重试。","The index is incomplete. Showing loaded chats. Refresh to try again.");}
             finally{
                 if(generation==progressGeneration){indexingProgress=false;if(!shutting&&progressOpen)DrawProgress();}
             }
@@ -149,9 +149,9 @@ namespace DeskRewind
                 var data=await Api.History(service,t.Id,null,1);
                 var turn=await Task.Run(()=>Json.Turns(data).LastOrDefault());
                 if(shutting||pipe!=service||t.Busy||rev!=t.ProgressVersion)return;
-                if(turn==null)t.ReadIssue="暂无可读取的轮次。";
+                if(turn==null)t.ReadIssue=L.State("暂无可读取的轮次。","No turns to show.");
                 else t.ObserveHistory(turn);
-            }catch{if(rev==t.ProgressVersion)t.ReadIssue="未能读取上一轮，可重试。";}
+            }catch{if(rev==t.ProgressVersion)t.ReadIssue=L.State("未能读取上一轮，可重试。","Couldn’t load the last turn. Try again.");}
             finally{
                 t.CheckingResult=false;
                 if(!shutting&&progressOpen)DrawProgress();

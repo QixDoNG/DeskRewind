@@ -24,6 +24,7 @@ namespace DeskRewind
         private sealed class Row
         {
             internal string Key, Role, Text;
+            internal Func<string> Caption;
             internal double Height, Top;
             internal int Limit = 16000;
             internal FrameworkElement View;
@@ -42,7 +43,9 @@ namespace DeskRewind
         private string waiting;
         private bool follow=true, queued;
         private double inset, offset, extent, width, drag;
-        private static readonly FontFamily Body = new FontFamily("Microsoft YaHei UI, Segoe UI");
+        private static readonly FontFamily ChineseBody=new FontFamily("Microsoft YaHei UI, Segoe UI");
+        private static readonly FontFamily EnglishBody=new FontFamily("Segoe UI, Microsoft YaHei UI");
+        private static FontFamily Body {get{return L.English?EnglishBody:ChineseBody;}}
         private static readonly FontFamily Code = new FontFamily("Cascadia Mono, Consolas, Microsoft YaHei UI");
         private static readonly Brush Ink = Paint(42,43,58), Muted = Paint(113,115,134);
         private static readonly Brush Purple = Paint(26,55,134), Tint = Paint(226,239,253);
@@ -109,6 +112,13 @@ namespace DeskRewind
             row.Height=row.Role=="tool"?34:54+lines*26;
             byKey.Add(key,row);
             return row;
+        }
+        internal void AppendCaption(string key,string role,Func<string> caption)
+        {
+            var row=Create(key,role,caption());
+            if(row==null)return;
+            row.Caption=caption;
+            rows.Add(row);Queue();
         }
         public void Append(string key,string role,string text)
         {
@@ -182,6 +192,13 @@ namespace DeskRewind
             while(l<r){int m=(l+r+1)/2;if(rows[m].Top<=y)l=m;else r=m-1;}
             return l;
         }
+        internal void LanguageChanged()
+        {
+            // Captions are formatted when a row enters the viewport. Even a long
+            // transcript only has to rebuild the handful of rows on screen.
+            foreach(var row in visible.ToArray())Forget(row);
+            Queue();
+        }
         private void Forget(Row row)
         {
             if(row.View==null)return;
@@ -253,7 +270,8 @@ namespace DeskRewind
         private FrameworkElement Build(Row r)
         {
             if(r.Role=="work")return WorkButton(r);
-            string text=r.Text.Length<=r.Limit?r.Text:r.Text.Substring(0,r.Limit);
+            string contentText=r.Caption!=null?r.Caption():r.Text;
+            string text=contentText.Length<=r.Limit?contentText:contentText.Substring(0,r.Limit);
             var root=new StackPanel();
             var body=new StackPanel();
             root.Children.Add(body);
@@ -300,9 +318,9 @@ namespace DeskRewind
             }
             if(r.Role!="system"&&r.Role!="tool")
                 LocalImagePreview.AddButtons(body,text,Purple,Tint,Body);
-            if(r.Text.Length>r.Limit)
+            if(contentText.Length>r.Limit)
             {
-                var more=new Button{Content="继续展开  ·  余下 "+(r.Text.Length-r.Limit)+" 字",
+                var more=new Button{Content=L.T("继续展开  ·  余下 ","Show more  ·  ")+(contentText.Length-r.Limit)+L.T(" 字"," characters left"),
                     FontFamily=Body,FontSize=13,Background=Tint,Foreground=Purple,
                     HorizontalAlignment=HorizontalAlignment.Center,BorderThickness=new Thickness(0),
                     Padding=new Thickness(15,5,15,5),Cursor=Cursors.Hand,Margin=new Thickness(0,3,0,10)};
@@ -460,7 +478,7 @@ namespace DeskRewind
                     string name=Path.GetFileName(path);
                     if(name.Length>38)name=name.Substring(0,19)+"…"+name.Substring(name.Length-16);
                     var button=new Button {
-                        Content=new TextBlock{Text="预览图片    "+name,TextTrimming=TextTrimming.CharacterEllipsis},
+                        Content=new TextBlock{Text=L.T("预览图片    ","Image preview    ")+name,TextTrimming=TextTrimming.CharacterEllipsis},
                         ToolTip=path,FontFamily=font,FontSize=13,Background=back,Foreground=ink,
                         HorizontalAlignment=HorizontalAlignment.Left,BorderThickness=new Thickness(0),
                         Padding=new Thickness(14,7,14,7),Margin=new Thickness(0,6,0,2),Cursor=Cursors.Hand
@@ -476,7 +494,7 @@ namespace DeskRewind
                         }
                         catch(Exception) {
                             if(owner.IsVisible&&Window.GetWindow(button)==owner)
-                                MessageBox.Show(owner,"无法预览。请检查本机固定磁盘中的 PNG 或 JPG 文件，限 12 MiB、1200 万像素、单边 8192 像素。链接和云端占位文件不可用。",
+                                MessageBox.Show(owner,L.T("无法预览。请检查本机固定磁盘中的 PNG 或 JPG 文件，限 12 MiB、1200 万像素、单边 8192 像素。链接和云端占位文件不可用。","Can’t preview this image. Choose a PNG or JPG on a local fixed drive, up to 12 MiB and 12 megapixels, with no side over 8,192 pixels. Links and cloud placeholders aren’t supported."),
                                     "DeskRewind",MessageBoxButton.OK,MessageBoxImage.Information);
                         }
                         finally {button.IsEnabled=true;}
@@ -580,7 +598,7 @@ namespace DeskRewind
             foreach(int z in new[]{0,1,2})
             {
                 int zoom=z;
-                var toggle=new Button{Content=zoom==0?"适应窗口":zoom+"00%",Margin=new Thickness(0,0,7,0),
+                var toggle=new Button{Content=zoom==0?L.T("适应窗口","Fit to window"):zoom+"00%",Margin=new Thickness(0,0,7,0),
                     Padding=new Thickness(13,6,13,6),Cursor=Cursors.Hand,BorderThickness=new Thickness(0)};
                 toggle.Click+=delegate{scale(zoom);};
                 tools.Children.Add(toggle);

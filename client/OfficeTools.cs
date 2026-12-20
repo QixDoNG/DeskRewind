@@ -38,29 +38,29 @@ namespace DeskRewind
         private string StateFor(Chat t)
         {
             if(t==null)return "idle";
-            if(t.Prompts.Count>0||t.Notice=="等你回复"||t.Unknown||t.Notice=="需要检查"||
-                t.Detail=="本轮失败"||t.QueuePaused&&t.HasQueue&&!t.Live)return "wait";
+            if(t.Prompts.Count>0||t.Notice==L.T("等你回复","Needs reply")||t.Unknown||t.Notice==L.T("需要检查","Check task")||
+                t.Detail==L.T("本轮失败","Failed")||t.QueuePaused&&t.HasQueue&&!t.Live)return "wait";
             if(t.Live||t.Sending)return "busy";
             return t.Completed?"done":"idle";
         }
         private string RoleName(string role)
         {
             switch(role){
-                case "art":return "设计 · 画架与调色板";
-                case "code":return "开发 · 代码终端";
-                case "writing":return "写作 · 打字机";
-                case "research":return "研究 · 显微镜";
-                case "media":return "影音 · 混音台";
-                default:return "通用 · 桌面电脑";
+                case "art":return L.T("设计 · 画架与调色板","Design · Easel and palette");
+                case "code":return L.T("开发 · 代码终端","Code · Terminal");
+                case "writing":return L.T("写作 · 打字机","Writing · Typewriter");
+                case "research":return L.T("研究 · 显微镜","Research · Microscope");
+                case "media":return L.T("影音 · 混音台","Media · Mixing desk");
+                default:return L.T("通用 · 桌面电脑","General · Computer");
             }
         }
         private void AddRoleMenu(ContextMenu menu,Chat t)
         {
-            const string note="仅改变桌面摆设，不影响 Codex 能力或权限。";
-            var tools=new MenuItem{Header="工位工具",ToolTip=note};
+            string note=L.T("仅改变桌面摆设，不影响 Codex 能力或权限。","Only changes the desk art. Codex tools and permissions stay the same.");
+            var tools=new MenuItem{Header=L.T("工位工具","Desk setup"),ToolTip=note};
             string assigned;
             bool manual=prefs.Roles.TryGetValue(t.Id,out assigned)&&Array.IndexOf(officeRoles,assigned)>=0;
-            var auto=new MenuItem{Header="自动匹配",IsChecked=!manual,ToolTip="根据工位短名、对话标题和工作文件夹名称选择。"};
+            var auto=new MenuItem{Header=L.T("自动匹配","Auto"),IsChecked=!manual,ToolTip=L.T("根据工位短名、对话标题和工作文件夹名称选择。","Match the tab name, chat title and working folder.")};
             auto.Click+=delegate{prefs.Roles.Remove(t.Id);menu.IsOpen=false;Repaint();Persist();};
             tools.Items.Add(auto);
             tools.Items.Add(new Separator());

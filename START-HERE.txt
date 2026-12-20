@@ -1,11 +1,12 @@
-DeskRewind Studio 0.4.14    /    Windows public preview
+DeskRewind Studio 0.5.0    /    Windows preview
 切换对话，思路不断。    Switch chats without losing your train of thought.
 
 中文  ·  不妨先写半句话
 ────────────────────────────────────────────────
 1. 准备好 Windows 10 或 11、.NET Framework 4.8，并在本机安装 Codex、登录账号。
-   这个版本使用中文界面，尚未签名。请核对下载来源和 SHA-256，存疑时请勿运行。
-2. 把压缩包完整解压，双击 DeskRewind-Studio.exe。等左下角显示账号状态。
+   本版尚未签名。请核对下载来源和 SHA-256，存疑时请勿运行。
+2. 把压缩包完整解压，双击 DeskRewind-Studio.exe。
+   点左上角「中 / EN」，可随时改用简体中文或英文。切换时，写到一半的话也会留在原处。
 3. 从「最近」打开一条对话，往上翻几屏，写半句话，先搁着。
 4. 点开另一条对话，再按 Ctrl + 1 回到一号工位。看看刚才读到的那一行，
    还有没写完的那半句话，是不是都在原处？试这一趟，无须发送消息。
@@ -30,17 +31,18 @@ Studio 沿用本机 Codex 的账号和权限，发送消息可能消耗额度、
 English  ·  Try switching before sending a message
 ────────────────────────────────────────────────
 1. Use Windows 10 or 11 with .NET Framework 4.8 and an installed, signed-in
-   Codex runtime. The Studio interface is in Chinese.
+   Codex runtime. Studio follows your Windows display language by default.
+   Choose 中 / EN in the top left to switch to English or Simplified Chinese.
 2. Extract the entire ZIP. Launch DeskRewind-Studio.exe. This preview is
    unsigned. Verify the source and SHA-256 before running it.
-3. Open a conversation from 最近 (Recent). Scroll up, type a few words,
+3. Open a conversation from Recent. Scroll up, type a few words,
    leave them unsent, and select another conversation.
 4. Press Ctrl + 1 to return to the first tab, or use its displayed number.
    Check your reading position and draft. First-time history reads can take time.
 
 Ctrl + 1–6      Switch tabs       Ctrl + G       Project overview
-Ctrl + K        Search            Ctrl + Enter   Send or steer the active turn
-Ctrl + Shift + Enter              Queue a follow-up
+Ctrl + K        Search            Ctrl + Enter   Send or steer a running task
+Enter           New line          Ctrl + Shift + Enter   Queue a follow-up
 
 Check your account, model, permissions and workspace before sending. A turn
 can use quota, run commands or modify files. Avoid sending to the same chat

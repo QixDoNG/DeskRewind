@@ -380,6 +380,9 @@ namespace DeskRewind
         public static int Main(string[] args)
         {
             try{
+                if(args.Length==2&&args[0].StartsWith("--render-")&&args[0].EndsWith("-en")){
+                    L.English=true;args[0]=args[0].Substring(0,args[0].Length-3);
+                }
                 if(args.Length==2&&args[0]=="--render-switch"){new Studio(true).RenderSwitch(args[1]);return 0;}
                 if(args.Length==2&&(args[0]=="--render-progress"||args[0]=="--render-wall")){
                     new Studio(true).RenderProgressFixture(args[1],args[0]=="--render-wall");return 0;
@@ -391,6 +394,7 @@ namespace DeskRewind
                     new Studio(true).VerifyRead(Environment.GetEnvironmentVariable("DESKREWIND_TEST_THREAD"));return 0;
                 }
                 if(args.Length!=0)return 2;
+                new Studio(true).CheckLanguages();
                 ReadingTests.Run();
                 Console.WriteLine("PASS virtualized reading tests.");
                 new Studio(true).CheckExitReview();

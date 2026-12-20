@@ -44,12 +44,12 @@ namespace DeskRewind
         {
             var dot=B("Dot");
             dot.Content="● Dot ↗";
-            dot.ToolTip="用浏览器打开官方 Dot，保留此处的工位和草稿";
+            dot.ToolTip=L.T("用浏览器打开官方 Dot，保留此处的工位和草稿","Open Dot in your browser. Your tabs and drafts stay here.");
             dot.Click+=delegate{
                 if(preview)return;
                 try{
                     using(Process.Start(new ProcessStartInfo("https://chatgpt.com/dots"){UseShellExecute=true,Verb="open"})){}
-                }catch{Message("无法启动浏览器。Dot 地址为 https://chatgpt.com/dots");}
+                }catch{Message(L.T("无法启动浏览器。Dot 地址为 https://chatgpt.com/dots","Couldn’t open the browser. Visit https://chatgpt.com/dots"));}
             };
         }
         private void SetupProjects()
@@ -88,7 +88,7 @@ namespace DeskRewind
                 if(shutting||generation!=projectGeneration)return;
                 foreach(var item in r.Rows("data"))if(ids.Contains(item.S("id")))IndexChat(item);
                 Repaint();
-            }catch{if(!shutting)Message("部分工位的项目归属未能刷新，发送前会重新核对。");}
+            }catch{if(!shutting)Message(L.T("部分工位的项目归属未能刷新，发送前会重新核对。","Some project assignments couldn’t be refreshed. We’ll check again before sending."));}
         }
         private Chat IndexChat(Map item)
         {
@@ -121,8 +121,8 @@ namespace DeskRewind
         {
             string label=TeamLabel(t);
             if(t.ServerProject!=""||projects.HasAssignment(t.Id)||Official(t)==null)return label;
-            if(prefs.LocalTeams.ContainsKey(t.Id))return label+(t.New?" · 新建到项目":" · 本机分组");
-            return label+" · 按目录显示";
+            if(prefs.LocalTeams.ContainsKey(t.Id))return label+(t.New?L.T(" · 新建到项目"," · New in project"):L.T(" · 本机分组"," · Local group"));
+            return label+L.T(" · 按目录显示"," · Folder match");
         }
         // Codex can generate either a default name or a title-derived name
         // under a day folder. Only infer this after resolving real projects.
@@ -152,11 +152,11 @@ namespace DeskRewind
         {
             var p=Official(t);
             if(p!=null)return p.Name;
-            if(projects.Conflict(t.Id,t.ServerProject))return "项目待核对";
-            if(t.ServerProject!="")return "未匹配项目 · "+Json.Short(t.ServerProject,8);
-            if(projects.HasAssignment(t.Id)&&!projects.IsProjectless(t.Id))return "未匹配项目";
-            if(t.ServerProject==""&&IsConversationFolder(WorkspacePath(t.Folder)))return "独立对话";
-            return projects.IsProjectless(t.Id)?"未分组":t.Project;
+            if(projects.Conflict(t.Id,t.ServerProject))return L.T("项目待核对","Check project");
+            if(t.ServerProject!="")return L.T("未匹配项目 · ","Unknown project · ")+Json.Short(t.ServerProject,8);
+            if(projects.HasAssignment(t.Id)&&!projects.IsProjectless(t.Id))return L.T("未匹配项目","Unknown project");
+            if(t.ServerProject==""&&IsConversationFolder(WorkspacePath(t.Folder)))return L.T("独立对话","Other chats");
+            return projects.IsProjectless(t.Id)?L.T("未分组","Ungrouped"):t.Project;
         }
         private string TeamTone(string key)
         {
@@ -216,11 +216,11 @@ namespace DeskRewind
                 });
                 b.Background=Paint(TeamTone(key));b.Margin=new Thickness(5,0,5,0);
                 b.Padding=new Thickness(7,1,7,1);
-                var name=Text(label+(size>1?"   /   "+size+" 人":"") ,12,"#FFFFFF");
+                var name=Text(label+(size>1?"   /   "+size+L.T(" 人"," desks"):"") ,12,"#FFFFFF");
                 name.FontWeight=FontWeights.Bold;name.HorizontalAlignment=HorizontalAlignment.Center;
-                b.Content=name;b.ToolTip=label+(single?"    ·    在侧栏定位对话，右键收起空闲工位":"    ·    展开项目对话，右键清空小组工位");
+                b.Content=name;b.ToolTip=label+(single?L.T("    ·    在侧栏定位对话，右键收起空闲工位","    ·    Locate in sidebar. Right-click to close idle tabs."):L.T("    ·    展开项目对话，右键清空小组工位","    ·    Show project chats. Right-click to clear idle tabs in this group."));
                 var menu=new ContextMenu();
-                var clear=new MenuItem{Header="清空小组工位",ToolTip="只收起空闲工位，保留项目、对话历史、草稿和任务"};
+                var clear=new MenuItem{Header=L.T("清空小组工位","Close idle tabs in group"),ToolTip=L.T("只收起空闲工位，保留项目、对话历史、草稿和任务","Keeps projects, chat history, drafts and active tasks")};
                 clear.Click+=delegate{ClearTeam(key);};menu.Items.Add(clear);b.ContextMenu=menu;
                 Grid.SetColumn(b,start);Grid.SetColumnSpan(b,size);b.Tag=stamp;teamButtons[key]=b;Place(strip,index++,b);start+=size;
             }
@@ -249,7 +249,8 @@ namespace DeskRewind
                 Persist();
             }
             int kept=all.Length-cleared.Length;
-            Message("已收起 "+cleared.Length+" 个工位，历史对话保留。"+(kept>0?"另有 "+kept+" 个工位含任务、草稿或提醒，已保留。":""));
+            Message(L.English?"Closed "+L.Count(cleared.Length,"","tab")+". Chat history is intact."+(kept>0?" Kept "+L.Count(kept,"","tab")+" with tasks, drafts or alerts.":""):
+                "已收起 "+cleared.Length+" 个工位，历史对话保留。"+(kept>0?"另有 "+kept+" 个工位含任务、草稿或提醒，已保留。":""));
         }
         private Button FlatButton(Action click)
         {
@@ -289,7 +290,7 @@ namespace DeskRewind
                 }
             }catch{
                 if(version!=projectGeneration||shutting)return;
-                loadedGroups.Remove(project.Id);Message("项目的部分历史未能读取，可刷新后重试。");
+                loadedGroups.Remove(project.Id);Message(L.T("项目的部分历史未能读取，可刷新后重试。","Some project history couldn’t load. Refresh to try again."));
             }
             if(!shutting&&version==projectGeneration)Repaint();
         }
@@ -302,7 +303,7 @@ namespace DeskRewind
             if(folders.Length==0){CreateDraft("",id);return;}
             Action<string> open=folder=>{
                 var path=WorkspacePath(folder);
-                if(path==null||!Directory.Exists(path)){Message("工作目录不可用，请检查项目路径。");return;}
+                if(path==null||!Directory.Exists(path)){Message(L.T("工作目录不可用，请检查项目路径。","Folder unavailable. Check the project path."));return;}
                 CreateDraft(path,id);
             };
             if(folders.Length==1){open(folders[0]);return;}
@@ -332,7 +333,7 @@ namespace DeskRewind
             var groups=recent.Concat(tabs).Concat(projectExtras).Distinct().GroupBy(TeamKey).ToDictionary(g=>g.Key,g=>g.ToList());
             var keys=projects.Items.Select(x=>"p:"+x.Id).Concat(groups.Keys).Distinct().ToArray();
             int grouped=keys.Count(k=>!IsSingle(k));
-            Txt("Count").Text=projects.Items.Count>0?projects.Items.Count+" 个项目":grouped>0?grouped+" 组":keys.Length+" 条对话";
+            Txt("Count").Text=projects.Items.Count>0?L.Count(projects.Items.Count," 个项目","project"):grouped>0?L.Count(grouped," 组","group"):L.Count(keys.Length," 条对话","chat");
             foreach(var key in keys){
                 List<Chat> seats;
                 if(!groups.TryGetValue(key,out seats))seats=new List<Chat>();
@@ -349,9 +350,9 @@ namespace DeskRewind
                 var head=new DockPanel{Tag=key,DataContext=stamp,Background=Paint(current?"#E1EBFA":"#F7F7F3"),Margin=new Thickness(0,1,0,0)};
                 if(Trackable(key))AttachFocusMenu(head,key,title);
                 Button add=null;add=FlatButton(delegate{NewInProject(project,first,add);});
-                add.Content="＋";add.Padding=new Thickness(6,2,6,2);add.ToolTip="在此项目中新建对话";add.IsEnabled=connected;
+                add.Content="＋";add.Padding=new Thickness(6,2,6,2);add.ToolTip=L.T("在此项目中新建对话","Start a chat in this project");add.IsEnabled=connected;
                 if(key.StartsWith("id:",StringComparison.Ordinal)){
-                    add.IsEnabled=false;add.ToolTip="这个项目尚未匹配到本机目录，请在官方 Codex 新建，或先刷新。";
+                    add.IsEnabled=false;add.ToolTip=L.T("这个项目尚未匹配到本机目录，请在官方 Codex 新建，或先刷新。","No local folder matches this project. Refresh or start a new chat in the Codex app.");
                 }
                 DockPanel.SetDock(add,Dock.Right);head.Children.Add(add);
                 var toggle=FlatButton(delegate{
@@ -374,7 +375,7 @@ namespace DeskRewind
                 }
                 if(!open)continue;
                 if(seats.Count==0){
-                    var empty=Text("暂无已加载的对话",12,"#6B7485");empty.Margin=new Thickness(27,5,0,6);show(empty);
+                    var empty=Text(L.T("暂无已加载的对话","No chats loaded"),12,"#6B7485");empty.Margin=new Thickness(27,5,0,6);show(empty);
                 }
                 bool all=fullLists.Contains(key);
                 foreach(var entry in seats.Take(all?seats.Count:ProjectPreviewCount))show(ProjectChat(entry,true));
@@ -392,14 +393,14 @@ namespace DeskRewind
                         more.FontSize=12;more.Foreground=Paint("#245589");
                         listToggles[key]=more;
                     }
-                    more.Content=all?"▴  收起":"▾  展开全部（还有 "+(seats.Count-ProjectPreviewCount)+" 条）";
+                    more.Content=all?L.T("▴  收起","▴  Show less"):L.T("▾  展开全部（还有 ","▾  Show all (+")+(seats.Count-ProjectPreviewCount)+L.T(" 条）",")");
                     show(more);
                 }
             }
             if(!String.IsNullOrEmpty(nextIndex)){
-                if(moreProjects==null)moreProjects=ButtonFor("加载更多对话  ↓",async delegate{await LoadIndex(true);});show(moreProjects);
+                if(moreProjects==null)moreProjects=ButtonFor(L.T("加载更多对话  ↓","More chats  ↓"),async delegate{await LoadIndex(true);});show(moreProjects);
             }
-            if(keys.Length==0&&connected)show(Text("  暂无本机项目",13,"#565965"));
+            if(keys.Length==0&&connected)show(Text(L.T("  暂无本机项目","  No local projects"),13,"#565965"));
             TrimPanel(list,index);
             foreach(var old in treeRows.Keys.Where(k=>treeRows[k].Parent==null).ToArray())treeRows.Remove(old);
             foreach(var old in listToggles.Keys.Where(k=>listToggles[k].Parent==null).ToArray())listToggles.Remove(old);
@@ -419,7 +420,7 @@ namespace DeskRewind
             var line=new DockPanel();
             var status=Badge(entry);
             if(status!=""||entry.Completed){
-                var mark=Text(status!=""?Json.Short(status,5):"✓",11,current?"#FFE796":entry.Live||entry.Completed?"#007164":"#985007");
+                var mark=Text(status!=""?Json.Short(status,L.English?14:5):"✓",11,current?"#FFE796":entry.Live||entry.Completed?"#007164":"#985007");
                 mark.Margin=new Thickness(4,0,0,0);DockPanel.SetDock(mark,Dock.Right);line.Children.Add(mark);
             }
             line.Children.Add(new Border{Background=Paint(Tone(entry)),Width=7,Height=12,Margin=new Thickness(0,0,7,0)});

@@ -78,9 +78,9 @@ namespace DeskRewind
         private void UpdateFocusBadge()
         {
             var due=notes.Values.Count(n=>n.Ready(focusDay));
-            Txt("FocusBadge").Text=due==0?"":"待推进 "+due;
+            Txt("FocusBadge").Text=due==0?"":L.English?due+" due":"待推进 "+due;
             Display(Txt("FocusBadge"),due!=0);
-            B("ProgressButton").ToolTip=due==0?"项目总览    Ctrl + G":"今天要看的项目\n"+
+            B("ProgressButton").ToolTip=due==0?L.T("项目总览    Ctrl + G","Overview    Ctrl + G"):L.T("今天要看的项目\n","Due today\n")+
                 String.Join("\n",notes.Values.Where(n=>n.Ready(focusDay)).Select(n=>n.Name).Take(8));
         }
         private void SetupFocus()
@@ -95,6 +95,15 @@ namespace DeskRewind
                 if(pickingFocus){Ui<ScrollViewer>("FocusScroll").ScrollToTop();DrawFocus();}
             };
         }
+        private void FocusCaptions(bool choose,bool wall)
+        {
+            Txt("ProgressTitle").Text=choose?L.T("/   管理项目","/   Manage projects"):wall?L.T("/   成就墙","/   Gallery"):L.T("/   项目进度","/   Projects");
+            B("WallButton").Content=wall?L.T("返回项目","Projects"):L.T("★ 成就墙","★ Gallery");Display(B("WallButton"),!choose);
+            Display(B("PriorityOnly"),!choose&&!wall);
+            B("ProgressMode").Content=L.T("对话状态","Chats");Display(B("ProgressMode"),!choose);
+            B("ChooseProject").Content=choose?L.T("完成","Done"):wall?L.T("＋ 记成就","+ Entry"):L.T("管理项目","Manage");
+            Display(Ui<Border>("FocusFind"),choose);
+        }
         private void ShowFocus(bool choose,bool wall=false)
         {
             if(!progressOpen)return;
@@ -102,12 +111,7 @@ namespace DeskRewind
             Ui<StackPanel>("ProgressList").Children.Clear();progressRows.Clear();
             Display(Ui<DockPanel>("ActivityPane"),false);Display(Ui<DockPanel>("FocusPane"),true);
             pickingFocus=false;Ui<TextBox>("FocusSearch").Clear();pickingFocus=choose;
-            Txt("ProgressTitle").Text=choose?"/   管理项目":wall?"/   成就墙":"/   项目进度";
-            B("WallButton").Content=wall?"返回项目":"★ 成就墙";Display(B("WallButton"),!choose);
-            Display(B("PriorityOnly"),!choose&&!wall);
-            B("ProgressMode").Content="对话状态";Display(B("ProgressMode"),!choose);
-            B("ChooseProject").Content=choose?"完成":wall?"＋ 记成就":"管理项目";
-            Display(Ui<Border>("FocusFind"),choose);
+            FocusCaptions(choose,wall);
             Ui<ScrollViewer>("FocusScroll").ScrollToTop();
             DrawFocus();
             if(choose)Ui<TextBox>("FocusSearch").Focus();
@@ -116,10 +120,10 @@ namespace DeskRewind
         {
             if(!progressOpen)return;
             pickingFocus=false;showActivity=true;showWall=false;activityKey=key;
-            Display(B("WallButton"),true);B("WallButton").Content="★ 成就墙";
-            Txt("ProgressTitle").Text="/   对话状态";
+            Display(B("WallButton"),true);B("WallButton").Content=L.T("★ 成就墙","★ Gallery");
+            Txt("ProgressTitle").Text=L.T("/   对话状态","/   Activity");
             Txt("ActivityProject").Text=name;Display(Txt("ActivityProject"),key!="");
-            B("ProgressMode").Content="返回项目";Display(B("ProgressMode"),true);
+            B("ProgressMode").Content=L.T("返回项目","Projects");Display(B("ProgressMode"),true);
             Display(Ui<DockPanel>("FocusPane"),false);Display(Ui<DockPanel>("ActivityPane"),true);
             progressFilter=0;progressMessage="";Ui<TextBox>("ProgressSearch").Clear();
             ResetProgressFilter();
@@ -130,9 +134,9 @@ namespace DeskRewind
         private void AttachFocusMenu(DockPanel head,string key,string name)
         {
             var menu=new ContextMenu();
-            var edit=new MenuItem{Header="更新项目进度…"};
+            var edit=new MenuItem{Header=L.T("更新项目进度…","Update project…")};
             menu.Opened+=delegate{
-                edit.Header=notes.ContainsKey(key)&&notes[key].Paused?"恢复到总览…":"更新项目进度…";
+                edit.Header=notes.ContainsKey(key)&&notes[key].Paused?L.T("恢复到总览…","Restore project…"):L.T("更新项目进度…","Update project…");
                 edit.IsEnabled=!starting;
             };
             edit.Click+=delegate{EditFocus(key,name);};
@@ -157,33 +161,33 @@ namespace DeskRewind
         {
             var update=note.Copy();
             if(priority)update.Priority=!note.Priority;else update.Paused=!note.Paused;
-            if(!SaveFocus(key,update)){Txt("FocusFoot").Text="未能保存，原来的记录已保留。";return;}
+            if(!SaveFocus(key,update)){Txt("FocusFoot").Text=L.T("未能保存，原来的记录已保留。","Couldn’t save. Your previous notes are intact.");return;}
             DrawFocus();
-            if(!priority)Txt("FocusFoot").Text=update.Paused?"已移出「"+note.Name+"」。可从「管理项目」恢复，原对话和成就均保留。":"已恢复「"+note.Name+"」。";
+            if(!priority)Txt("FocusFoot").Text=update.Paused?L.T("已移出「","Hid “")+note.Name+L.T("」。可从「管理项目」恢复，原对话和成就均保留。","”. Restore it in Manage. Chats and gallery entries are unchanged."):L.T("已恢复「","Restored “")+note.Name+L.T("」。","”.");
         }
         private void DrawFocus()
         {
             if(!progressOpen||showActivity)return;
             var list=Ui<StackPanel>("FocusList");list.Children.Clear();
             if(showWall){DrawWall(list);return;}
-            string notice=focusLocked?"项目记录读取失败，已保留原文件并停用写入。":
-                focusPath==null&&!preview?"请登录可识别的 Codex 账户后重新打开工作台，以保存项目设置。":"";
+            string notice=focusLocked?L.T("项目记录读取失败，已保留原文件并停用写入。","Can’t read project notes. We kept the original file and disabled saving."):
+                focusPath==null&&!preview?L.T("请登录可识别的 Codex 账户后重新打开工作台，以保存项目设置。","Sign in to Codex with a recognized account, then reopen DeskRewind to save project settings."):"";
             B("ChooseProject").IsEnabled=notice=="";
-            Txt("FocusFoot").Text=notice!=""?notice:pickingFocus?"移出仅影响 DR 总览。恢复后可继续使用原来的笔记和提醒。":
-                "点 ☆ 将项目排到前面。移出后可在「管理项目」恢复。进度由你记录。";
+            Txt("FocusFoot").Text=notice!=""?notice:pickingFocus?L.T("移出仅影响 DR 总览。恢复后可继续使用原来的笔记和提醒。","Hiding a project only affects this overview. Restore it to use your notes and reminders again."):
+                L.T("点 ☆ 将项目排到前面。移出后可在「管理项目」恢复。进度由你记录。","Star a project to move it up. Choose Manage to restore hidden projects. Add progress notes as you go.");
             if(pickingFocus){DrawChoices(list);return;}
             var tracked=ProjectNotes().Where(x=>!x.Value.Paused).OrderByDescending(x=>x.Value.Priority)
                 .ThenBy(x=>x.Value.Due==""?"9999-12-31":x.Value.Due,StringComparer.Ordinal)
                 .ThenByDescending(x=>x.Value.Advanced,StringComparer.Ordinal).ToList();
             int count=tracked.Count(x=>x.Value.Ready(focusDay));
             int stars=tracked.Count(x=>x.Value.Priority);
-            B("PriorityOnly").Content=priorityOnly?"查看全部":"★ 只看优先 "+stars;
+            B("PriorityOnly").Content=priorityOnly?L.T("查看全部","Show all"):L.T("★ 只看优先 ","★ Starred ")+stars;
             B("PriorityOnly").Background=Paint(priorityOnly?"#FFE3A0":"#F1F1EB");
-            Txt("FocusHeading").Text=tracked.Count+" 个项目    ·    今天待推进 "+count+" 项";
+            Txt("FocusHeading").Text=L.Count(tracked.Count," 个项目","project")+(L.English?"    ·    "+count+" due today":"    ·    今天待推进 "+count+" 项");
             foreach(var pair in tracked.Where(x=>!priorityOnly||x.Value.Priority))list.Children.Add(FocusRow(pair.Key,pair.Value));
             if(list.Children.Count==0){
-                var info=FocusText(priorityOnly?"暂无优先项目。点「查看全部」，再点项目旁的 ☆。":
-                    "暂无显示的项目。可从「管理项目」恢复项目，或刷新左侧的 Codex 项目。",14,"#435678",false);
+                var info=FocusText(priorityOnly?L.T("暂无优先项目。点「查看全部」，再点项目旁的 ☆。","No starred projects. Choose Show all and click the star next to a project."):
+                    L.T("暂无显示的项目。可从「管理项目」恢复项目，或刷新左侧的 Codex 项目。","No projects to show. Choose Manage to restore one or refresh the Codex project list."),14,"#435678",false);
                 info.Margin=new Thickness(24,30,24,30);list.Children.Add(info);
             }
         }

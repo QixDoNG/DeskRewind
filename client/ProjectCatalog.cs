@@ -97,7 +97,7 @@ namespace DeskRewind
             var folders=paths.Select(Normalize).Where(p=>p!=null).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             string name=Json.Short(label,150);
             if(name.Length==0&&folders.Length!=0)name=Path.GetFileName(folders[0]);
-            if(String.IsNullOrWhiteSpace(name))name="未命名项目";
+            if(String.IsNullOrWhiteSpace(name))name=L.T("未命名项目","Untitled project");
             var project=new ProjectInfo{Id=id,Name=name,Roots=folders};
             projects[id]=project;
             Items.Add(project);

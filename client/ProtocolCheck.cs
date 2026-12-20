@@ -46,7 +46,7 @@ namespace DeskRewind
                 if(token.StartsWith("+",StringComparison.Ordinal))given.Add(key);
             }
             if(request)foreach(string key in Strings(schema.Get("required")))
-                if(!given.Contains(key))issues.Add(names[0]+" 新必填项 "+key);
+                if(!given.Contains(key))issues.Add(names[0]+L.T(" 新必填项 "," new required field ")+key);
         }
         internal static string[] Inspect(string text,bool experimental)
         {

@@ -118,8 +118,8 @@ namespace DeskRewind
         {
             var entries=WallOrder().Where(a=>a.Day==day).ToArray();
             if(entries.Length==0||!FocusNote.Date(day).HasValue)throw new InvalidDataException();
-            var html=new StringBuilder("<!doctype html><html lang='zh-CN'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>");
-            html.Append("<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><title>创作手记 · "+day+"</title>");
+            var html=new StringBuilder("<!doctype html><html lang='"+L.Culture.Name+"'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>");
+            html.Append(L.T("<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><title>创作手记 · ","<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><title>Daily journal · ")+day+"</title>");
             html.Append(@"<style>*{box-sizing:border-box}body{background:#e4e7ed;color:#182e52;margin:0;font:16px/1.7 'Microsoft YaHei UI',sans-serif}
 main{max-width:860px;margin:24px auto;background:#fffdf6;padding:5%}header{border-bottom:4px double #143978;margin-bottom:25px}
 time,b{color:#155f73;font-weight:700}h1{margin:4px 0 18px;font-size:36px}h2{font-size:20px;margin:6px 0}small{float:right;letter-spacing:2px}
@@ -128,13 +128,13 @@ article:first-child{grid-column:1/-1;border:none;padding:0}article:first-child h
 img{display:block;max-height:245px;max-width:100%;margin:0 auto 14px}article:first-child img{max-height:330px}
 p{white-space:pre-wrap;margin:0;color:#344660}footer{margin-top:30px;padding-top:12px;border-top:1px solid #99a8bd;font:14px monospace}
 @media(max-width:540px){section{display:block}article{margin:16px 0}}@media print{body,main{background:white;margin:0;padding:0;font-size:11pt}img{max-height:135px}article:first-child img{max-height:220px}}</style>");
-            html.Append("<main><header><small>DESKREWIND</small><time>"+day+"</time><h1>创作手记</h1></header><section>");
+            html.Append("<main><header><small>DESKREWIND</small><time>"+day+L.T("</time><h1>创作手记</h1></header><section>","</time><h1>Daily journal</h1></header><section>"));
             foreach(var a in entries){
                 html.Append("<article>");
                 if(a.Thumb!="")html.Append("<img alt='' src='data:image/jpeg;base64,"+HtmlText(a.Thumb)+"'>");
                 html.Append("<b>"+HtmlText(a.Project)+"</b><h2>"+HtmlText(a.Title)+"</h2><p>"+HtmlText(a.Detail)+"</p></article>");
             }
-            return html.Append("</section><footer>DESKREWIND  /  "+day+"  /  "+entries.Length+" 项成就</footer></main></html>").ToString();
+            return html.Append("</section><footer>DESKREWIND  /  "+day+"  /  "+L.Count(entries.Length," 项成就","entry","entries")+"</footer></main></html>").ToString();
         }
     }
 }

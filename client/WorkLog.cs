@@ -20,6 +20,12 @@ namespace DeskRewind
             current.Clear();
             phases.Clear();
         }
+        internal void RecordCaption(string key,string role,Func<string> caption)
+        {
+            Record(key,role,caption());
+            Row row;
+            if(byKey.TryGetValue(key,out row)&&current.Contains(row))row.Caption=caption;
+        }
         internal void Record(string key,string role,string text)
         {
             if(String.IsNullOrEmpty(key)||String.IsNullOrWhiteSpace(text))return;
@@ -77,7 +83,7 @@ namespace DeskRewind
                 // Only replace the contiguous live tail. A new kind of
                 // out-of-band notice must never be overwritten by a fold.
                 if(start<0||!rows.Skip(start).SequenceEqual(current)){BeginWork();return;}
-                var finished=ArrangeTurn(current,turn.S("id"),DisplayTurn.Duration(turn));
+                var finished=ArrangeTurn(current,turn.S("id"),DisplayTurn.Seconds(turn));
                 rows.RemoveRange(start,current.Count);
                 rows.AddRange(finished);
                 Queue();
@@ -91,7 +97,12 @@ namespace DeskRewind
                 var batch=new List<Row>();
                 foreach(var line in turn.Items){
                     var row=Create(line.Item1,line.Item2,line.Item3);
-                    if(row!=null)batch.Add(row);
+                    if(row!=null){
+                        int count;
+                        if(line.Item2=="tool"&&turn.ToolCounts.TryGetValue(line.Item1,out count))
+                            row.Caption=()=>DisplayTurn.ToolSummary(count);
+                        batch.Add(row);
+                    }
                 }
                 if(turn.Status=="completed")older.AddRange(ArrangeTurn(batch,turn.Id,turn.Elapsed));
                 else older.AddRange(batch);
@@ -103,7 +114,7 @@ namespace DeskRewind
         {
             return row.Role=="progress"||row.Role=="plan"||row.Role=="tool";
         }
-        private List<Row> ArrangeTurn(List<Row> batch,string id,string elapsed)
+        private List<Row> ArrangeTurn(List<Row> batch,string id,long elapsed)
         {
             // Keep explicit answers. When phase is absent on older engines,
             // keep the last unclassified reply outside the disclosure.
@@ -124,7 +135,7 @@ namespace DeskRewind
                 while(i<batch.Count&&IsWork(batch[i]))i++;
                 // A steering message, an answer or a warning separates runs.
                 // Never hide it or change its position relative to the work.
-                var group=Create("work|"+(id==""?row.Key:id)+"|"+groups.Count,"work","工作过程");
+                var group=Create("work|"+(id==""?row.Key:id)+"|"+groups.Count,"work",L.T("工作过程","Work log"));
                 if(group==null){output.AddRange(batch.GetRange(begin,i-begin));continue;}
                 group.Height=36;
                 group.Details=batch.GetRange(begin,i-begin);
@@ -134,7 +145,8 @@ namespace DeskRewind
                 }
                 groups.Add(group);output.Add(group);
             }
-            if(groups.Count==1&&elapsed!="")groups[0].Text+="    ·    "+elapsed;
+            long seconds=groups.Count==1?elapsed:0;
+            foreach(var group in groups)group.Caption=()=>L.T("工作过程","Work log")+(seconds>0?"    ·    "+DisplayTurn.Duration(seconds):"");
             return output;
         }
 
@@ -162,14 +174,15 @@ namespace DeskRewind
         private Button WorkButton(Row row)
         {
             var contents=new DockPanel{LastChildFill=true};
-            var action=new TextBlock{Text=row.Expanded?"收起":"展开",Foreground=Purple,FontSize=12,VerticalAlignment=VerticalAlignment.Center};
+            string title=row.Caption==null?row.Text:row.Caption();
+            var action=new TextBlock{Text=row.Expanded?L.T("收起","Collapse"):L.T("展开","Expand"),Foreground=Purple,FontSize=12,VerticalAlignment=VerticalAlignment.Center};
             DockPanel.SetDock(action,Dock.Right);contents.Children.Add(action);
-            contents.Children.Add(new TextBlock{Text=(row.Expanded?"▾   ":"▸   ")+row.Text,FontSize=13,Foreground=Paint(77,84,111),
+            contents.Children.Add(new TextBlock{Text=(row.Expanded?"▾   ":"▸   ")+title,FontSize=13,Foreground=Paint(77,84,111),
                 TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center});
             var button=new Button{Content=contents,Cursor=Cursors.Hand,FontFamily=Body,Background=PanelColor,Foreground=Muted,
                 BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch,
                 Padding=new Thickness(10,5,10,5),Margin=new Thickness(0,4,0,5),MinHeight=28};
-            System.Windows.Automation.AutomationProperties.SetName(button,action.Text+row.Text);
+            System.Windows.Automation.AutomationProperties.SetName(button,action.Text+title);
             button.Click+=delegate{ToggleWork(row);};
             return button;
         }

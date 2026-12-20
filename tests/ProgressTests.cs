@@ -37,10 +37,10 @@ namespace DeskRewind
                     false,focusDay.AddDays(-days));
                 SaveFocus("p:"+name,note);
             };
-            add("城堡手记","黄昏的配色已经定了，窗灯做了快慢两版。","把两版放到手机上看，选一版灯光节奏。",3,0);
-            add("小镇日记","画完了桥和街灯，还差开场那一段。","给第一幕写两句旁白。",1,1);
-            add("夜航","选好了两张星图做封面候选。","找印厂确认深蓝色的打样效果。",6,4);
-            var preferred=notes["p:城堡手记"].Copy();preferred.Priority=true;SaveFocus("p:城堡手记",preferred);
+            add(L.T("城堡手记","Castle Studies"),L.T("黄昏的配色已经定了，窗灯做了快慢两版。","Dusk palette locked in. Two window animations are ready to compare."),L.T("把两版放到手机上看，选一版灯光节奏。","Watch both on a phone and pick the better rhythm."),3,0);
+            add(L.T("小镇日记","Town Stories"),L.T("画完了桥和街灯，还差开场那一段。","The bridge and streetlights are done. The opening still needs a voice."),L.T("给第一幕写两句旁白。","Write two lines of narration for the opening scene."),1,1);
+            add(L.T("夜航","Night Flight"),L.T("选好了两张星图做封面候选。","I’ve narrowed the cover down to two star charts."),L.T("找印厂确认深蓝色的打样效果。","Check the navy blue on a print proof."),6,4);
+            var preferred=notes[L.T("p:城堡手记","p:Castle Studies")].Copy();preferred.Priority=true;SaveFocus(L.T("p:城堡手记","p:Castle Studies"),preferred);
             DrawFocus();
         }
 
@@ -111,11 +111,11 @@ namespace DeskRewind
         {
             string day=FocusNote.Day(focusDay);
             string yesterday=FocusNote.Day(focusDay.AddDays(-1));
-            StoreAward(DemoAward(3,"小镇日记","夜班工作室","街灯亮起后，留一扇窗给夜班编辑。",yesterday),false);
-            StoreAward(DemoAward(4,"夜航","夜空的第一版","把主星的位置调高了一格。",yesterday),false);
-            StoreAward(DemoAward(2,"小镇日记","开场旁白定稿","读过三次，留下了最短的那一版。",day),false);
-            StoreAward(DemoAward(1,"夜航","第一段配乐","试了两版节奏，给片尾多留了两秒。",day),false);
-            var cover=DemoAward(0,"城堡手记","窗边的画室","确定了黄昏的色板，完成第一间像素画室。",day);
+            StoreAward(DemoAward(3,L.T("小镇日记","Town Stories"),L.T("夜班工作室","After hours"),L.T("街灯亮起后，留一扇窗给夜班编辑。","One window stays lit for the night editor."),yesterday),false);
+            StoreAward(DemoAward(4,L.T("夜航","Night Flight"),L.T("夜空的第一版","First night sky study"),L.T("把主星的位置调高了一格。","Moved the brightest star up one pixel."),yesterday),false);
+            StoreAward(DemoAward(2,L.T("小镇日记","Town Stories"),L.T("开场旁白定稿","Opening lines"),L.T("读过三次，留下了最短的那一版。","After three readings, the shortest version won."),day),false);
+            StoreAward(DemoAward(1,L.T("夜航","Night Flight"),L.T("第一段配乐","First music cue"),L.T("试了两版节奏，给片尾多留了两秒。","Gave the ending two more seconds."),day),false);
+            var cover=DemoAward(0,L.T("城堡手记","Castle Studies"),L.T("窗边的画室","The window seat"),L.T("确定了黄昏的色板，完成第一间像素画室。","Finished my first pixel art studio at dusk."),day);
             cover.Cover=true;StoreAward(cover,false);
             ShowFocus(false,true);
         }

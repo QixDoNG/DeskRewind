@@ -34,7 +34,7 @@ namespace DeskRewind
         {
             string title=Short(t.S("name"),120);
             if(title.Length==0)title=Short(t.S("preview"),100);
-            return title.Length==0?"未命名对话":title;
+            return title.Length==0?L.T("未命名对话","Untitled chat"):title;
         }
         internal static int ColorIndex(string id)
         {
@@ -45,9 +45,9 @@ namespace DeskRewind
         internal static string Error(Exception error)
         {
             var rpc=error as RpcFault;
-            if(rpc!=null)return "Codex 返回 "+rpc.Code+"，请检查客户端版本、工作目录和会话状态。";
-            if(error is TimeoutException)return "等待 Codex 超时。执行状态未知，请先刷新核对。";
-            return "无法连接本机 Codex。请检查 CLI 安装和登录状态。";
+            if(rpc!=null)return L.T("Codex 返回 ","Codex returned ")+rpc.Code+L.T("，请检查客户端版本、工作目录和会话状态。",". Check the app version, working folder and chat status.");
+            if(error is TimeoutException)return L.T("等待 Codex 超时。执行状态未知，请先刷新核对。","Codex timed out. The task may still be running. Refresh before trying again.");
+            return L.T("无法连接本机 Codex。请检查 CLI 安装和登录状态。","Can’t connect to Codex. Check that the CLI is installed and you’re signed in.");
         }
     }
 
@@ -107,7 +107,7 @@ namespace DeskRewind
         internal static async Task Begin(Pipe pipe)
         {
             pipe.Start();
-            await pipe.Call("initialize",new {clientInfo=new {name="deskrewind",title="DeskRewind",version="0.4.14"},
+            await pipe.Call("initialize",new {clientInfo=new {name="deskrewind",title="DeskRewind",version="0.5.0"},
                 capabilities=new {experimentalApi=true,explicitGatewayOauth=true}});
             pipe.Send("initialized",new {});
         }

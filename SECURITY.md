@@ -1,6 +1,8 @@
 # Data and security
 
-## Studio 0.4.14
+## Studio 0.5.0
+
+The interface preference lives in `%LOCALAPPDATA%\DeskRewind\Studio\ui-language.txt` for the current Windows user. This plain text file contains only `en`, `zh-CN` or `auto`. Changing the interface language runs locally and sends no prompt.
 
 The optional achievement wall stores user-confirmed text, project keys, local paths and thumbnails in a per-account DPAPI-protected `.dat.wall` file. Only selected local images are decoded to create thumbnails. Opening an original file requires a user click and uses the existing local file checks. A day export is a separate, unencrypted HTML document with embedded previews. Original file paths and unrelated days are excluded.
 

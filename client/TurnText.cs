@@ -10,17 +10,32 @@ namespace DeskRewind
 {
     internal sealed class DisplayTurn
     {
-        internal string Id,Status,Elapsed;
+        internal string Id,Status;
+        internal long Elapsed;
+        internal readonly Dictionary<string,int> ToolCounts=new Dictionary<string,int>();
+        internal void RecordTools(string key,int count)
+        {
+            ToolCounts[key]=count;
+            Items.Add(Tuple.Create(key,"tool",ToolSummary(count)));
+        }
+        internal static string ToolSummary(int count)
+        {
+            return L.T("已记录 ","")+L.Count(count," 项工具操作","tool call");
+        }
         internal readonly List<Line> Items=new List<Line>();
 
-        internal static string Duration(Map turn)
+        internal static long Seconds(Map turn)
         {
             long ms;
-            if(!Int64.TryParse(turn.S("durationMs"),NumberStyles.Integer,CultureInfo.InvariantCulture,out ms)||ms<=0)return "";
-            long seconds=Math.Max(1,ms/1000);
-            if(seconds<60)return seconds+" 秒";
-            if(seconds<3600)return seconds/60+" 分"+(seconds%60>0?" "+seconds%60+" 秒":"");
-            return seconds/3600+" 小时 "+seconds/60%60+" 分";
+            if(!Int64.TryParse(turn.S("durationMs"),NumberStyles.Integer,CultureInfo.InvariantCulture,out ms)||ms<=0)return 0;
+            return Math.Max(1,ms/1000);
+        }
+        internal static string Duration(long seconds)
+        {
+            if(seconds<=0)return "";
+            if(seconds<60)return seconds+L.T(" 秒","s");
+            if(seconds<3600)return seconds/60+L.T(" 分","m")+(seconds%60>0?" "+seconds%60+L.T(" 秒","s"):"");
+            return seconds/3600+L.T(" 小时 ","h ")+seconds/60%60+L.T(" 分","m");
         }
     }
 
@@ -82,21 +97,21 @@ namespace DeskRewind
             {
                 role="user";
                 body=String.Join("\n",item.Rows("content").Select(p=>p.S("type")=="text"?p.S("text"):
-                    p.S("type")=="image"||p.S("type")=="localImage"?"[ 附图 ]":p.S("name")));
+                    p.S("type")=="image"||p.S("type")=="localImage"?L.T("[ 附图 ]","[ Image ]"):p.S("name")));
             }
             else if(kind=="agentMessage"||kind=="plan")
             {
                 role=kind=="plan"?"plan":AgentRole(item.S("phase"));
                 body=DisplayText(item.S("text"),streaming);
                 if(String.IsNullOrWhiteSpace(body))return null;
-                if(kind=="plan")body="**计划**\n"+body;
+                if(kind=="plan")body=L.T("**计划**\n","**Plan**\n")+body;
             }
             else if(kind=="imageGeneration")
             {
-                role="tool";body="图像生成  ·  "+Short(item.S("savedPath"),180);
+                role="tool";body=L.T("图像生成  ·  ","Generated image  ·  ")+Short(item.S("savedPath"),180);
             }
             if(String.IsNullOrWhiteSpace(body))return null;
-            if(body.Length>64000)body=body.Substring(0,64000)+"\n\n[ 此消息过长，预览已截断 ]";
+            if(body.Length>64000)body=body.Substring(0,64000)+L.T("\n\n[ 此消息过长，预览已截断 ]","\n\n[ Message preview truncated ]");
             return Tuple.Create(key,role,body);
         }
         internal static bool ActionItem(string type)
@@ -108,7 +123,7 @@ namespace DeskRewind
         {
             var turns=new List<DisplayTurn>();
             foreach(var turn in result.Rows("data").Reverse()){
-                var page=new DisplayTurn{Id=turn.S("id"),Status=turn.S("status"),Elapsed=DisplayTurn.Duration(turn)};
+                var page=new DisplayTurn{Id=turn.S("id"),Status=turn.S("status"),Elapsed=DisplayTurn.Seconds(turn)};
                 turns.Add(page);
                 int n=0,actions=0;
                 foreach(var item in turn.Rows("items")){
@@ -116,12 +131,12 @@ namespace DeskRewind
                     var line=Message(item,page.Id+"-"+(++n));
                     if(line==null)continue;
                     if(actions>0){
-                        page.Items.Add(Tuple.Create(page.Id+"-tools-"+n,"tool","已记录 "+actions+" 项工具操作"));
+                        page.RecordTools(page.Id+"-tools-"+n,actions);
                         actions=0;
                     }
                     page.Items.Add(line);
                 }
-                if(actions>0)page.Items.Add(Tuple.Create(page.Id+"-tools","tool","已记录 "+actions+" 项工具操作"));
+                if(actions>0)page.RecordTools(page.Id+"-tools",actions);
             }
             return turns;
         }

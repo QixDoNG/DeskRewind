@@ -8,11 +8,13 @@ DeskRewind Studio keeps up to six local Codex conversations open on Windows. Swi
 
 **Enter adds a new line. Ctrl + Enter sends.** Write the whole question in the chat box, including a list of changes or a few paragraphs of context. No need to draft in Notepad to avoid sending halfway through. While a task runs, **Ctrl + Shift + Enter** queues a follow-up.
 
-**[Download for Windows](https://github.com/QixDoNG/DeskRewind/releases)** · **Windows 10 / 11** · **Chinese UI in v0.4.14** · **0.4.14 public preview** · [MIT](LICENSE)
+**[Download for Windows](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip)** · [0.5.0 public preview](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.5.0-preview) · Windows 10 / 11 · English and Simplified Chinese · [MIT](LICENSE)
+
+Choose **中 / EN** in the top left to switch languages without closing any chats. Studio remembers your choice.
 
 ![A draft in tab 1 survives a visit to a running animation task and a finished scene review. The user returns and completes the sentence.](docs/switch-en.gif)
 
-*Watch the draft in tab 1 as you visit tabs 3 and 4. These English previews use a demo build and fictional conversations. The animation is scripted. The current download has a Chinese interface. [View the full English preview](docs/studio-en.png).*
+*Watch the draft in tab 1 as you visit tabs 3 and 4. The animation uses scripted, fictional chats. [View the full English preview](docs/studio-en.png).*
 
 ## Find a chat, check its progress and see what you’re about to send
 
@@ -31,8 +33,8 @@ DeskRewind Studio keeps up to six local Codex conversations open on Windows. Swi
 ## Try it without sending a prompt
 
 1. Install and sign in to Codex on Windows. Studio uses your existing local Codex runtime and requires .NET Framework 4.8.
-2. Open **Releases** on this repository. Under **Assets**, download **`DeskRewind-Studio-0.4.14-windows.zip`**. Extract the whole ZIP and run **`DeskRewind-Studio.exe`**. The preview is unsigned. [Package contents and verification](docs/release.md)
-3. Pick a conversation from **Recent** (最近). Scroll up and type a few words without sending. Open another chat. Press **Ctrl + 1** to return to the first tab.
+2. [Download the Windows ZIP](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip), [verify its checksum](docs/release.md) and extract the whole folder. Open **DeskRewind-Studio.exe**. This preview is unsigned.
+3. Pick a conversation from **Recent**. Scroll up and type a few words without sending. Open another chat. Press **Ctrl + 1** to return to the first tab.
 
 First loads, manual refreshes and reopening a closed chat can still take time. Drafts and queued messages stay in memory until you quit. Save important text before closing the app.
 

@@ -19,7 +19,7 @@ namespace DeskRewind
         // Match only a known error from the browser runtime, never user text,
         // page content, an unavailable website or an ordinary login prompt.
         private const string HostError="The browser access host is unavailable";
-        internal const string HostHint="当前任务无法连接浏览器服务。请等任务结束，再点「Chrome」在官方客户端继续。";
+        internal static string HostHint {get{return L.T("当前任务无法连接浏览器服务。请等任务结束，再点「Chrome」在官方客户端继续。","This task couldn’t reach the browser. Once it finishes, open the Chrome menu to continue in the Codex app.");}}
         internal static bool BrowserHostFailed(Map item)
         {
             if(item.S("type")!="mcpToolCall"||item.S("server")!="cua_repl"||item.S("tool")!="js")return false;
@@ -43,7 +43,7 @@ namespace DeskRewind
         {
             var control=B("Chrome");
             control.Content=t.BrowserHostMissing?"Chrome ! ▾":"Chrome ▾";
-            control.ToolTip=t.BrowserHostMissing?HostHint:"引用已安装的 Chrome 插件，或在官方客户端继续";
+            control.ToolTip=t.BrowserHostMissing?HostHint:L.T("引用已安装的 Chrome 插件，或在官方客户端继续","Use the installed Chrome plugin or continue in the Codex app");
             control.Background=Paint(t.BrowserHostMissing?"#FFD884":"#DBDCD9");
             control.Foreground=Paint(t.BrowserHostMissing?"#643000":"#184942");
         }
@@ -63,19 +63,19 @@ namespace DeskRewind
             var t=active;
             if(t==null)return;
             var menu=new ContextMenu{PlacementTarget=B("Chrome"),Placement=PlacementMode.Top};
-            if(t.BrowserHostMissing)menu.Items.Add(new MenuItem{Header="上次未能连接浏览器服务",IsEnabled=false});
-            var insert=new MenuItem{Header="在本工位引用 @Chrome",IsEnabled=!t.Sending&&!t.Steering};
+            if(t.BrowserHostMissing)menu.Items.Add(new MenuItem{Header=L.T("上次未能连接浏览器服务","Last attempt to connect to the browser failed"),IsEnabled=false});
+            var insert=new MenuItem{Header=L.T("在本工位引用 @Chrome","Mention @Chrome in this chat"),IsEnabled=!t.Sending&&!t.Steering};
             insert.Click+=delegate{AddChrome(t);};menu.Items.Add(insert);
             menu.Items.Add(new Separator());
-            if(t.New)menu.Items.Add(new MenuItem{Header=t.Folder==""?"官方另建对话，请在官方选择项目和目录":"会带上工作目录，发送前请在官方核对项目",IsEnabled=false});
-            var launch=new MenuItem{Header=t.New?"到官方新建 @Chrome 对话  ↗":"在官方打开这条对话  ↗",IsEnabled=OfficialLink(t)!=null,
-                ToolTip="打开官方客户端。不会自动提交消息、转移图片或更改本工位。请勿在两端同时发送。"};
+            if(t.New)menu.Items.Add(new MenuItem{Header=t.Folder==""?L.T("官方另建对话，请在官方选择项目和目录","Choose a project and folder in the Codex app"):L.T("会带上工作目录，发送前请在官方核对项目","The folder carries over. Check the project before sending."),IsEnabled=false});
+            var launch=new MenuItem{Header=t.New?L.T("到官方新建 @Chrome 对话  ↗","Start a new @Chrome chat in Codex  ↗"):L.T("在官方打开这条对话  ↗","Open this chat in Codex  ↗"),IsEnabled=OfficialLink(t)!=null,
+                ToolTip=L.T("打开官方客户端。不会自动提交消息、转移图片或更改本工位。请勿在两端同时发送。","Opens the Codex app. Nothing is sent, images stay here and this tab stays open. Send from one app at a time.")};
             if(t.BrowserHostMissing)launch.FontWeight=FontWeights.Bold;
             launch.Click+=delegate{OpenOfficial(t,false);};menu.Items.Add(launch);
-            var copy=new MenuItem{Header="复制 @Chrome 和草稿文字并在官方打开  ↗",IsEnabled=OfficialLink(t)!=null&&t.Draft.Trim()!="",
-                ToolTip="替换剪贴板中的内容。在官方窗口粘贴后核对再发送，附件和自定义设置不随草稿转移。"};
+            var copy=new MenuItem{Header=L.T("复制 @Chrome 和草稿文字并在官方打开  ↗","Copy @Chrome and draft, then open Codex  ↗"),IsEnabled=OfficialLink(t)!=null&&t.Draft.Trim()!="",
+                ToolTip=L.T("替换剪贴板中的内容。在官方窗口粘贴后核对再发送，附件和自定义设置不随草稿转移。","Replaces your clipboard. Paste and review the text in Codex before sending. Attachments and custom settings stay here.")};
             copy.Click+=delegate{OpenOfficial(t,true);};menu.Items.Add(copy);
-            if(OfficialLink(t)==null)menu.Items.Add(new MenuItem{Header="请先完成任务、处理队列或刷新状态",IsEnabled=false});
+            if(OfficialLink(t)==null)menu.Items.Add(new MenuItem{Header=L.T("请先完成任务、处理队列或刷新状态","Finish the task, check the queue or refresh this chat first"),IsEnabled=false});
             menu.IsOpen=true;
         }
         private async void AddChrome(Chat t)
@@ -83,11 +83,11 @@ namespace DeskRewind
             if(preview||pipe==null||t!=active||Draft.IsReadOnly)return;
             string folder=t.Folder;
             var service=pipe;
-            Message("正在核对本工位的 Chrome 插件…");
+            Message(L.T("正在核对本工位的 Chrome 插件…","Checking Chrome support for this chat…"));
             var entries=await ReadMentionCatalog(service,folder,"plugin");
             if(shutting||t!=active||service!=pipe||t.Folder!=folder||Draft.IsReadOnly)return;
             var chrome=entries.FirstOrDefault(e=>e.Path==ChromePlugin);
-            if(chrome==null){Message("没有可用的官方 Chrome 插件。可从 Chrome 菜单在官方客户端继续。");return;}
+            if(chrome==null){Message(L.T("没有可用的官方 Chrome 插件。可从 Chrome 菜单在官方客户端继续。","No Chrome plugin available. Open the Chrome menu to continue in the Codex app."));return;}
             string token=InsertToken(t,chrome);
             if(!Draft.Text.Contains(token)){
                 int caret=Draft.CaretIndex;
@@ -95,7 +95,7 @@ namespace DeskRewind
                 Draft.Text=prefix+Draft.Text;Draft.CaretIndex=caret+prefix.Length;
             }
             Draft.Focus();CloseMentions();
-            Message("已引用 Chrome。连接和站点登录状态以任务运行时为准。");
+            Message(L.T("已引用 Chrome。连接和站点登录状态以任务运行时为准。","Chrome added. Browser access and site sign-in will be checked when the task runs."));
         }
         private static string ChromeText(string text){
             var clean=text.Replace("@[Chrome]","@Chrome").Replace("@[chrome]","@Chrome").TrimStart();
@@ -105,18 +105,18 @@ namespace DeskRewind
         {
             if(preview||shutting||t!=active)return;
             string target=OfficialLink(t);
-            if(target==null||Pasting(t)){Message("请等任务或图片处理结束后再打开。");return;}
+            if(target==null||Pasting(t)){Message(L.T("请等任务或图片处理结束后再打开。","Wait for the task or image to finish before opening Codex."));return;}
             if(t.New&&t.Folder!=""&&!Directory.Exists(WorkspacePath(t.Folder))){
-                Message("原工作目录不可用，请先核对目录。");return;
+                Message(L.T("原工作目录不可用，请先核对目录。","The original folder isn’t available. Check its location first."));return;
             }
             if(copy){
                 try{Clipboard.SetText(ChromeText(t.Draft));}
-                catch{Message("剪贴板暂不可用，草稿已保留。");return;}
+                catch{Message(L.T("剪贴板暂不可用，草稿已保留。","Can’t copy right now. Your draft is safe."));return;}
             }
             try{
                 using(Process.Start(new ProcessStartInfo(target){UseShellExecute=true,Verb="open",ErrorDialog=false})){}
-                Message((copy?"已复制文字，请在官方窗口粘贴并核对。":"已请求打开官方窗口。")+"两边不要同时发送，返回后可点「重新读取」。");
-            }catch{Message("无法启动官方客户端，请检查是否安装了支持 codex 链接的桌面版。");}
+                Message((copy?L.T("已复制文字，请在官方窗口粘贴并核对。","Text copied. Paste it in Codex and review it before sending."):L.T("已请求打开官方窗口。","Asked Windows to open Codex."))+L.T("两边不要同时发送，返回后可点「重新读取」。","Send from one app at a time. Choose Reload when you return."));
+            }catch{Message(L.T("无法启动官方客户端，请检查是否安装了支持 codex 链接的桌面版。","Can’t open Codex. Check that the desktop app is installed and supports codex links."));}
         }
     }
 }

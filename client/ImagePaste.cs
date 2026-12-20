@@ -29,7 +29,7 @@ namespace DeskRewind
                 if(e.Key!=Key.V||Keyboard.Modifiers!=ModifierKeys.Control||active==null||preview||shutting)return;
                 var seat=active;
                 try{e.Handled=TryPaste(seat,Clipboard.GetDataObject());}
-                catch(Exception){e.Handled=true;Message("无法读取剪贴板，请稍后重新粘贴。");}
+                catch(Exception){e.Handled=true;Message(L.T("无法读取剪贴板，请稍后重新粘贴。","Can’t read the clipboard. Try pasting again."));}
             };
         }
         private bool Pasting(Chat t){return t!=null&&pasteJobs.ContainsKey(t);}
@@ -41,15 +41,15 @@ namespace DeskRewind
             string png=data.GetDataPresent("PNG",false)?"PNG":data.GetDataPresent("image/png",false)?"image/png":null;
             if(!files&&png==null&&!data.GetDataPresent(DataFormats.Bitmap,true))return false;
             if(t!=active||t.Sending||t.Steering||shutting)return true;
-            if(t.Image!=""){Message("已有一张附件，请先点附件上的 × 移除，再粘贴。");return true;}
-            if(Pasting(t)){Message("正在读取图片，请稍候。");return true;}
+            if(t.Image!=""){Message(L.T("已有一张附件，请先点附件上的 × 移除，再粘贴。","Remove the current image with × before pasting another."));return true;}
+            if(Pasting(t)){Message(L.T("正在读取图片，请稍候。","Wait for the image to load."));return true;}
             if(files){
                 var paths=data.GetData(DataFormats.FileDrop,false) as string[];
-                if(paths==null||paths.Length!=1){Message("一次只能附一张图片，请单独复制一个文件。");return true;}
+                if(paths==null||paths.Length!=1){Message(L.T("一次只能附一张图片，请单独复制一个文件。","Only one attachment per message. Copy one file at a time."));return true;}
                 string path=WorkspacePath(paths[0]);
                 string ext=(Path.GetExtension(path)??"").ToLowerInvariant();
                 if(path==null||(ext!=".png"&&ext!=".jpg"&&ext!=".jpeg"&&ext!=".webp")){
-                    Message("请粘贴本机 PNG、JPG 或 WebP 图片文件。");return true;
+                    Message(L.T("请粘贴本机 PNG、JPG 或 WebP 图片文件。","Paste a PNG, JPG or WebP file from a local drive."));return true;
                 }
                 PreparePaste(t,path,null,null);
                 return true;
@@ -67,7 +67,7 @@ namespace DeskRewind
             BitmapSource image=null;
             if(source==null){
                 image=data.GetData(DataFormats.Bitmap,true) as BitmapSource;
-                if(image==null||!FitsPaste(image)){Message("无法读取截图，请改用「图片」选择文件。");return true;}
+                if(image==null||!FitsPaste(image)){Message(L.T("无法读取截图，请改用「图片」选择文件。","Can’t read the screenshot. Choose Image to attach the file instead."));return true;}
                 if(!image.IsFrozen)image=(BitmapSource)image.GetAsFrozen();
             }
             PreparePaste(t,null,source,image);
@@ -96,7 +96,7 @@ namespace DeskRewind
         {
             var token=new object();
             pasteJobs.Add(t,token);
-            Message("正在读取图片…");
+            Message(L.T("正在读取图片…","Loading image…"));
             try{
                 byte[] encoded=null;
                 if(file==null)encoded=await Task.Run(()=>EncodePaste(png,image));
@@ -109,11 +109,11 @@ namespace DeskRewind
                     var saved=pasteWriter(encoded);
                     pasteDrafts.Add(t,saved.Item2);t.Image=saved.Item1;
                 }
-                if(active==t)Message("已附上图片，点击附件上的 × 可移除。");
+                if(active==t)Message(L.T("已附上图片，点击附件上的 × 可移除。","Image attached. Click × to remove it."));
             }catch(Exception){
                 object current;
                 if(active==t&&!shutting&&pasteJobs.TryGetValue(t,out current)&&current==token)
-                    Message(file==null?"未能粘贴截图。支持 12 MiB、1200 万像素以内，单边至多 8192 像素。":"本机图片不存在或不可读，请重新选择。");
+                    Message(file==null?L.T("未能粘贴截图。支持 12 MiB、1200 万像素以内，单边至多 8192 像素。","Couldn’t paste. Use an image up to 12 MiB and 12 megapixels, with no side longer than 8,192 pixels."):L.T("本机图片不存在或不可读，请重新选择。","Can’t read the local image. Please choose it again."));
             }finally{
                 object current;
                 if(pasteJobs.TryGetValue(t,out current)&&current==token){
@@ -151,7 +151,7 @@ namespace DeskRewind
             owners.Remove(key);
             foreach(Action cleanup in release.GetInvocationList()){
                 try{cleanup();}
-                catch(Exception){if(!shutting)Message("临时截图仍被占用，未能移除。");}
+                catch(Exception){if(!shutting)Message(L.T("临时截图仍被占用，未能移除。","The temporary screenshot is still in use. Couldn’t remove it."));}
             }
         }
         private void ClearAttachment(Chat t){

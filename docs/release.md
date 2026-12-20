@@ -1,70 +1,48 @@
-# DeskRewind Studio 0.4.14 · Public preview
+# DeskRewind Studio 0.5.0 · Public preview
 
-[下载与校验 / Downloads](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.4.14-preview) · [中文首页](../README.zh-CN.md) · [English](../README.md)
+[Windows ZIP](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip) · [SHA-256](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip.sha256) · [All assets / 发行附件](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.5.0-preview) · [中文首页](../README.zh-CN.md) · [English](../README.md)
 
-## 写在初版
+## Switch languages without losing your place
 
-在我的电脑上，曾经同时开着五扇窗口，底下一字排开，五扇都叫 ChatGPT。找一扇窗，颇有几分猜灯谜的意思。猜对了，等对话慢悠悠地载入，原先想说的话又忘了。
+DeskRewind Studio now speaks English and Simplified Chinese. Pick **中 / EN** in the upper left. Switch halfway through a sentence or while Codex is working. Your draft, reading position and queued messages stay with the chat.
 
-DeskRewind 就是从这件小事做起的。如今，六条 Codex 对话可以同坐一桌。哪一条在等你答复，哪一条大功告成，瞥一眼像素办公室便心中有数。回到已经载入的对话，读到的那一行、写了一半的那句话，都在老地方。
+The English interface gives you three ways to send a message. **Send** starts a task. When Codex is already working, the same button becomes **Steer** so you can change course. **Queue** saves a follow-up for after the task succeeds. Press **Enter** for a new line, **Ctrl + Enter** to send or steer, and **Ctrl + Shift + Enter** to queue.
 
-这张桌子有些九十年代的旧趣味，也有几处我自己的偏爱。
+The first launch follows your Windows display language. Chinese systems open in Simplified Chinese and all others in English. Studio remembers your choice. It leaves your conversations and Codex settings alone.
 
-- **留几分清静。** 左栏按项目归拢对话，每组先列五条。办公室随时可以收起，标签和快捷键照用。
-- **留几分从容。** 写长问题时，回车换行，写妥了再按 **Ctrl + Enter**。眼下的任务还没结束，下一件事可以按 **Ctrl + Shift + Enter** 排队。
-- **给容易忘的事留个记号。** 思考强度旋钮一转，发送键便跟着变色。选到「极致」或更高档位，还会亮起额度提醒。
+**Get started** · On Windows 10 or 11 with .NET Framework 4.8 and a signed-in Codex installation, download **DeskRewind-Studio-0.5.0-windows.zip** from Assets. Check the SHA-256 below, extract the entire ZIP and open **DeskRewind-Studio.exe**. This preview is unsigned. Before upgrading, let work finish, check the queue and save important drafts. Unsent messages are held in memory until you quit.
 
-### 第一次使用
+## 换一种语言，接着写下去
 
-准备好 Windows 10 或 11、.NET Framework 4.8，并在本机安装 Codex、登录账号。到发行页的 **Assets** 下载下表第一项，核对来源和校验值后完整解压，双击 `DeskRewind-Studio.exe` 即可。程序为中文界面，尚未签名。英文首页的配图取自专为演示制作的英文版本。
+一句话写到半截，忽然想起隔壁那幅画。切过去看一眼，回来时，光标还守在原处。这回，连整张工作台换了语言，那半句话也依旧等着你。
 
-第一次读入对话或手动刷新仍需一些时间。退出前请另存重要草稿，检查队列里的消息。升级时，等旧版任务结束后再退出，把新版解压到另一个目录。
+点左上角的 **中 / EN**，简体中文、英文，随时可换。头一回打开，工作台随 Windows 的显示语言而定，往后便记得你的偏好。旧对话、项目名和手记都保留原文。
 
-Studio 沿用本机 Codex 的权限和额度，发送消息可能执行命令、修改文件。请避免用两个客户端同时向同一条对话发送消息。普通 ChatGPT 历史和官方系统通知仍由原客户端管理，部分浏览器及桌面工具也可能无法使用。
+英文界面里，**Send** 是起笔。任务进行中，它会变成 **Steer**，方便你临时补一句，改个方向。若是下一件事，交给 **Queue** 排队，等眼下这件事顺利收尾，再接着做。
 
-### 谢谢，也请多指教
+**升级前**，请先等手头的任务做完，看看队列，另存重要草稿，再退出旧版。到下方 Assets 里下载文件名以 **-windows.zip** 结尾的免安装包，核对校验值，完整解压到新文件夹。双击 **DeskRewind-Studio.exe** 即可。本版尚未签名。
 
-从一排认不清的窗口，到今天这间像素办公室，承蒙许多前辈引路。感谢 Codex 团队和社区，特别感谢 Radek Adamec 分享 AppSwitcherBar 的窗口激活代码。想请你翻一翻[致谢](../THANKS.md)，也去看看他们的作品。
+### SHA-256 · Windows ZIP
 
-倘若你也曾在切换对话时丢了半句话，欢迎[讲给我听](https://github.com/QixDoNG/DeskRewind/issues/new/choose)。隐去私人的内容就好。也盼与你一同改代码、写说明，或是给小人们添几样新家当。
-
----
-
-## Windows download / 下载清单
-
-| File / 文件 | Contents / 用途 |
-| --- | --- |
-| `DeskRewind-Studio-0.4.14-windows.zip` | Portable app · 免安装包，日常使用下载这一项 |
-| `DeskRewind-Studio-0.4.14-windows.zip.sha256` | SHA-256 checksum · 核对下载文件 |
-| `DeskRewind-v0.4.14-source.zip` | Source snapshot · 发布时的源码 |
-
-在下载目录打开 PowerShell，运行以下两条命令，核对输出的两串 64 位十六进制数。校验值相同只能说明文件一致。来源存疑或校验不符时，请勿运行。
-
-Compare the two SHA-256 values in PowerShell before extracting the ZIP. A match checks file integrity. It cannot identify the publisher. If the source or the hash is uncertain, stop and review the code.
-
-```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath .\DeskRewind-Studio-0.4.14-windows.zip).Hash
-Get-Content -LiteralPath .\DeskRewind-Studio-0.4.14-windows.zip.sha256
+```text
+72b2f0a04577a7625007394cc9ea769ef93444193ba484cd56375127d5645cbb  DeskRewind-Studio-0.5.0-windows.zip
 ```
 
-## Inside the workspace
+Thank you to the [people and projects that inspired DeskRewind](https://github.com/QixDoNG/DeskRewind/blob/v0.5.0-preview/THANKS.md). If a label feels awkward or switching chats breaks your flow, [tell me what happened](https://github.com/QixDoNG/DeskRewind/issues). I’d love to work with you on the next version.
 
-**Switch chats without losing your train of thought.** Keep up to six local Codex chats open on Windows, check another task and resume your draft.
+谢谢前人留下的好点子，也谢谢每一位愿意试用的朋友。哪里读着拗口，哪一步用着别扭，都欢迎来聊聊。一字之改、一笔之添，亦盼与你一同琢磨。
 
-- **Write first, send when ready.** Enter adds a line, Ctrl + Enter sends and Ctrl + Shift + Enter queues a follow-up while a task runs.
-- **’90s desktop.** Beveled buttons, colored tabs and pixel icons.
-- **Compact sidebar.** Preview five chats per project, expand the rest or search by title.
-- **Optional pixel office.** Desks sit together by project. Spot a busy worker, a question sign or a green check, then click to return.
-- **Reasoning effort dial.** The dial, indicator and Send button share a color.
+DeskRewind is an independent community project unaffiliated with OpenAI.
 
-Use Windows 10 or 11 with .NET Framework 4.8 and a local Codex sign-in. **The interface is in Chinese.** Extract everything. Read **START-HERE.txt** and open **DeskRewind-Studio.exe**. You do not need the original window strip. This preview is unsigned. Images on the English homepage come from an English demo build.
+## Check the download in PowerShell · 在下载目录核对文件
 
-First loads and manual refreshes can take time. Drafts and queues are in memory only. Save important drafts before quitting. A prompt can consume quota, run commands and change files. Keep one writer per conversation. Desktop-only tools, ordinary ChatGPT history and system notifications have limitations.
+```powershell
+(Get-FileHash -Algorithm SHA256 -LiteralPath .\DeskRewind-Studio-0.5.0-windows.zip).Hash
+Get-Content -LiteralPath .\DeskRewind-Studio-0.5.0-windows.zip.sha256
+```
 
-## Thanks and an invitation
+Compare the first command’s output with the 64 characters above. Letter case doesn’t matter. If they differ, don’t launch the program.
 
-Thank you to everyone who shared tools, ideas and reports that helped us understand why it matters to come back and finish a thought. Thanks to the Codex team and community, and especially to Radek Adamec for sharing AppSwitcherBar’s window activation code. **THANKS.md** in the Windows ZIP credits the projects and community reports that inspired us.
+第一行命令算出的校验值应当与上文的 64 位字符一致，大小写不影响结果。若有出入，请勿运行。
 
-I’d love to hear your ideas and build DeskRewind with you. Tell me about a switch that broke your concentration in **Issues → New issue**, or join us in testing, drawing pixel desks, translating and coding. Please keep examples fictional and leave out private details.
-
-Independent community project. DeskRewind is unaffiliated with OpenAI. / DeskRewind 是独立社区项目，与 OpenAI 无隶属关系。
+[English guide](../STUDIO.md#english-guide) · [使用指南](../STUDIO.md) · [Previous release / 上一版](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.4.14-preview)

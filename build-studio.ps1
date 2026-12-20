@@ -27,7 +27,7 @@ Copy-Item -LiteralPath $license -Destination "$dest\LICENSE.txt" -Force
 if(Test-Path -LiteralPath "$root\STUDIO.md"){Copy-Item -LiteralPath "$root\STUDIO.md" -Destination $dest -Force}
 if($Test -or $ProbeBuild){
     $suite="$bin\Studio.Tests.exe"
-    & $csc @common /target:exe /main:DeskRewind.StudioTests "/out:$suite" @files "$root\tests\ReadingTests.cs" "$root\tests\StudioTests.cs" "$root\tests\PasteTests.cs" "$root\tests\QueueTests.cs" "$root\tests\ProjectTests.cs" "$root\tests\WorkLogTests.cs" "$root\tests\ExitReviewTests.cs" "$root\tests\ProgressTests.cs" "$root\tests\SwitchDemo.cs"
+    & $csc @common /target:exe /main:DeskRewind.StudioTests "/out:$suite" @files "$root\tests\ReadingTests.cs" "$root\tests\StudioTests.cs" "$root\tests\PasteTests.cs" "$root\tests\QueueTests.cs" "$root\tests\ProjectTests.cs" "$root\tests\WorkLogTests.cs" "$root\tests\ExitReviewTests.cs" "$root\tests\ProgressTests.cs" "$root\tests\SwitchDemo.cs" "$root\tests\LanguageTests.cs"
     if($LASTEXITCODE){throw 'Studio test compilation failed'}
 }
 if($Test){
@@ -41,10 +41,12 @@ if($Test){
     Write-Output 'PASS pipe fixture'
 }
 if($Preview){
+  foreach($suffix in @('', '-en')){
     $png=Join-Path $bin ('studio-'+[guid]::NewGuid().ToString('N')+'.png')
-    $p=Start-Process -FilePath $exe -ArgumentList @('--render-demo',('"'+$png+'"')) -WindowStyle Hidden -Wait -PassThru
+    $p=Start-Process -FilePath $exe -ArgumentList @(('--render-demo'+$suffix),('"'+$png+'"')) -WindowStyle Hidden -Wait -PassThru
     if($p.ExitCode -ne 0){throw 'Studio sample render failed'}
-    Copy-Item -LiteralPath $png -Destination "$bin\studio.png" -Force
+    Copy-Item -LiteralPath $png -Destination "$bin\studio$suffix.png" -Force
     Remove-Item -LiteralPath $png
+  }
 }
 Write-Output "Built $exe"
