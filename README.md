@@ -4,9 +4,14 @@
 
 ## Switch chats without losing your train of thought.
 
-I’m a visual designer. I might be halfway through a note about lighting when I need to check the timing in another Codex chat. On my Windows desktop, five window previews could all say “ChatGPT.” Even a chat I’d already opened sometimes reloaded after sitting idle and dropped me several screens above the line I wanted. By the time I found it, I’d lost the thought.
+**Switch seamlessly between loaded Codex chats on Windows. Keep the other tasks in sight while you focus on one.**
 
-**DeskRewind keeps up to six local Codex chats open in numbered tabs.** Press **Ctrl + 1–6** to get back to a loaded conversation with its own scroll position, draft and selection. It uses your installed Codex agent and settings.
+A quick check on another task can cost more than a few seconds. Several windows have the same title. An idle chat reloads. When you get back, you’re scrolling through earlier messages to find the line you were reading. Check less often, though, and you can miss a question that’s holding up another task.
+
+DeskRewind keeps up to six local Codex chats open with your existing agent and settings.
+
+- **Pick up where you left off.** Press **Ctrl + 1–6** to return to a loaded chat without reloading its history. Each tab keeps its own draft, selection and reading position.
+- **See what needs you.** The live pixel office shows which tasks are running, waiting for your input or done. You can keep writing in one chat and see a question come up in another. Click that desk when you’re ready.
 
 **Enter adds a new line. Ctrl + Enter sends.** Write the whole question in the chat box, including a list of changes or a few paragraphs of context. No need to draft in Notepad to avoid sending halfway through. While a task runs, **Ctrl + Shift + Enter** queues a follow-up.
 
@@ -22,7 +27,7 @@ Choose **中 / EN** in the top left to switch languages without closing any chat
 
 ## Where did that chat go?
 
-I could see a chat in the official desktop app and still come up empty when I went looking for it in Studio. I’d forgotten which conversations lived on my PC and which ones I’d started in ChatGPT.
+The official desktop app can show local Codex conversations and ChatGPT chats together. It’s easy to remember a title without remembering where you started it.
 
 **New in 0.6.2** · [See the two kinds of chats in one sidebar](docs/recents-en.png). Look below the folders in **Projects**, or open **Recent**.
 
@@ -82,7 +87,7 @@ Run PowerShell in a Windows checkout with .NET Framework 4.8. The offline suite 
 
 ## Thank you, and an invitation
 
-I wanted to keep the Codex agent I already liked and change the part I kept tripping over every day.
+DeskRewind grew out of two frustrations with multitasking in Codex. Checking on another chat could break my train of thought. Staying in one chat made it hard to tell when another task needed me.
 
 Thank you to everyone who shared their work and wrote about the rough edges. From telling similar windows apart to finding my place in a long reply, I learned from [the projects and people who came before us](THANKS.md).
 

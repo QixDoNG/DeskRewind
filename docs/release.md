@@ -6,11 +6,11 @@ Windows 10 / 11 · .NET Framework 4.8 · English / 简体中文 · **Unsigned pr
 
 [Code signing policy / 代码签名政策](../CODE_SIGNING.md) · [Privacy policy / 隐私说明](../PRIVACY.md)
 
-## I only meant to check one thing
+## Switch chats seamlessly. Keep every task in sight.
 
-I’m a visual designer. Halfway through a lighting note, I’ll switch to another Codex chat to check the timing of an animation. On my Windows taskbar, five previews might all say “ChatGPT.” I’d find the right one, wait for a chat I’d already opened to load again, then come back to a much earlier part of the conversation. Somewhere in all that scrolling, I’d lose the end of my sentence.
+When several Codex tasks are running, checking on one can interrupt another. The windows look alike, an idle conversation sometimes reloads, and the chat you return to has jumped back to an earlier message. Stay in one chat too long and you might miss a question that’s holding up the next task.
 
-I like the Codex agent I already use. I built **DeskRewind** to change what happens when I leave a conversation and come back.
+**DeskRewind keeps up to six local Codex chats open on Windows.** Switch between loaded chats without reloading their history, or stay where you are and glance at the pixel office to see what’s running, what needs your input and what’s done. You keep your existing Codex agent and settings.
 
 ![DeskRewind Studio in English with five numbered tabs, a project tree and a pixel office](studio-en.png)
 
@@ -20,31 +20,25 @@ I like the Codex agent I already use. I built **DeskRewind** to change what happ
 
 ### New in 0.6.2 · One list, two destinations
 
-Some chats I could see in the official desktop app seemed to be missing here. I was looking for a ChatGPT conversation in a local Codex list.
+A conversation you remember seeing in the official desktop app may be a ChatGPT chat rather than a local Codex thread. You can now find both in the same list.
 
 Look below your folders in **Projects**, or select **Recent**. A **colored bar** opens a local chat. A **blue cloud ↗** opens that exact ChatGPT conversation in your default browser, leaving all six local desks alone. [See the sidebar](../docs/recents-en.png).
 
 [Cloud titles are optional](../STUDIO.md#two-ways-to-pick-up-a-conversation). Link two of your own recent private chat URLs under **Cloud**. Studio reads only the latest list page cached by the Windows desktop app. The time shown belongs to that cache. Updates can lag and older chats can be missing. If the account or conversation checks fail, Studio hides cloud titles. Continue in a browser signed in to the same account. Cloud transcripts stay out of Studio.
 
-## 切换对话，思路不断
+## 切换对话，思路不断。专心一件，兼顾其余。
 
-做设计，我常肯花上半天，推敲一盏灯该早半秒亮，还是晚半秒亮。倒是切换对话时耽搁的那几秒，我一直很舍不得。
+同时开着几条 Codex 对话，最怕两头惦记。切过去看一眼，几个窗口同名，搁久的对话还要重载。等折回来，又得从好几屏以前的旧话里找回刚才那一行。可若埋头做自己的事，那头兴许早已停下来，只等你一句答复。
 
-譬如写到「桥头那两盏灯，等船……」，忽然想核对一下，船几时过桥。鼠标往任务栏上一搁，五扇小窗一字排开，扇扇都叫 ChatGPT。好容易找对了，搁久的对话还要重新载入。折回来，眼前又是好几屏以前的旧话。
+**想切的时候，接得上。** DeskRewind 沿用你原有的 Codex 助手和设置，最多能让六条本机对话同时留在桌上。按 **Ctrl + 1** 到 **Ctrl + 6**，就能在已载入的对话间无缝切换。读到的那一行、选中的那几个字、刚写下的半句话，仍在原处。
 
-等我找回那一行，船倒是过了桥，后半句话却没了踪影。
+**不切的时候，也看得见。** 正写到兴头上，余光一扫，小办公室里谁在忙、谁举着问号等你拿主意、谁已经交卷，心里便有了数。等手头这句话写完，再点那张桌子过去。
 
-我很喜欢 Codex 原有的助手和设置，便照旧留着，给自己另做了一张有点九十年代味道的工作台。六份活儿，六张桌子。按一下 **Ctrl + 1**，回到刚才那张桌前，读到的那一行，写到一半的那句话，都还等着我。
-
-> 「……等船过了桥，再一盏一盏地亮。」
-
-这次又补上了一件常让我犯难的事。明明在官方客户端见过的对话，怎么到了这里就寻不着了？原来，本机和云端的旧话，我自己也常记混。
-
-**0.6.2 把两处的对话排进了[同一张目录](../docs/recents.png)。** 「项目」下方和「最近」里，一枚彩签，回到本机工位。一朵蓝云，循着编号，在浏览器里翻开原文。即便两篇同名，也各有归处。桌上的六份稿子，一份也不必收。
+**0.6.2 把本机 Codex 和云端 ChatGPT 的对话排进了[同一张目录](../docs/recents.png)。** 「项目」下方和「最近」里，一枚彩签，回到本机工位。一朵蓝云，循着编号，在浏览器里翻开原文。即便两篇同名，也各有归处。桌上的六份稿子，一份也不必收。
 
 云端目录可按需开启。点左下角「云端」，用同一账号下两条近期私人对话的地址关联，无须创建分享链接。这里只读官方 Windows 桌面端已缓存的最近一页，左下角标着缓存时间。新对话偶有迟到，旧对话也可能翻出了这一页。账号或编号核对不上，标题会暂时隐去。续聊时，请在浏览器里登录同一账号。
 
-从 0.5.0 升级的朋友，还可以试试把几份文件一道拖进草稿，选好项目，再从容落笔。**回车换行，Ctrl + Enter 发送或随时补充，Ctrl + Shift + Enter 排队。** 小办公室里，举问号牌的才是等你拿主意的那一位。点工作台里的提醒，就能回到他的桌前。
+从 0.5.0 升级的朋友，还可以试试把几份文件一道拖进草稿，选好项目，再从容落笔。**回车换行，Ctrl + Enter 发送或随时补充，Ctrl + Shift + Enter 排队。**
 
 ## Before you start · 下载与升级
 

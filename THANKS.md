@@ -2,7 +2,7 @@
 
 一枚书签若夹得恰到好处，翻开书时，满心想的便只有下文。
 
-做 DeskRewind 之前，我很少去想，纸上不过举手之劳，挪到电脑上，竟有这么多讲究。顺着这个小小的心愿一路找去，才发现沿途早有人掌过灯。
+从记下读到的那一行，到让人一眼认出哪条对话正在等候，许多看似细微的地方，早有人仔细琢磨过。
 
 ## 那些替我们掌灯的人
 
@@ -12,7 +12,7 @@
 
 尤其要谢 **Radek Adamec**。早期窗口条里，唤回原窗口的几步代码改编自他的 [AppSwitcherBar](https://github.com/adamecr/AppSwitcherBar)。[改编说明](third_party/AppSwitcherBar/NOTICE.md)和[原作许可](third_party/AppSwitcherBar/LICENSE)随项目一同保留。
 
-窗口找对了，还得寻回原先读到的那一行。[T3 Code](https://github.com/pingdotgg/t3code) 在长消息里记下阅读位置的做法，让我很受启发。[TaroBird](https://github.com/cloveric/tarobird) 提醒我，几份草稿要各自安放，后台有了新消息，也得看看眼前这一页会不会跟着跑。[CodexMonitor](https://github.com/Dimillian/CodexMonitor) 则让我多想了一步。做设计的人折回来，惦记的也许是夹在长篇大论中间的那张图。
+窗口找对了，还得寻回原先读到的那一行。[T3 Code](https://github.com/pingdotgg/t3code) 在长消息里记下阅读位置的做法，让我很受启发。[TaroBird](https://github.com/cloveric/tarobird) 提醒我，几份草稿要各自安放，后台有了新消息，也得看看眼前这一页会不会跟着跑。[CodexMonitor](https://github.com/Dimillian/CodexMonitor) 也带来一个启发。有时翻回旧对话，只为找一张夹在长篇回复里的图。
 
 至于那间小办公室，灵感来自 [whatsmyagentdoing](https://github.com/Charonyuu/whatsmyagentdoing) 和 [Pixel Office](https://github.com/kseriri/Pixel-Office)。让同一项目的伙伴挨着坐，让忙碌、等候与小憩各有神态，几案之间便有了烟火气。DR 的人物和房间由我们自己用代码绘制。
 
