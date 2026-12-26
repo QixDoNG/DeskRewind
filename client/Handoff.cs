@@ -6,7 +6,7 @@ namespace DeskRewind
 {
     internal sealed partial class Chat
     {
-        internal string DraftProjectId="";
+        internal ProjectInfo DraftProject;
     }
 
     // A pending turn is addressed to a specific thread in a specific workspace.
@@ -15,25 +15,26 @@ namespace DeskRewind
     {
         private readonly string thread,folder,server,desktop,alias;
         private readonly bool unassigned,assigned;
+        private readonly int revision;
         internal ProjectTarget(Chat t,ProjectCatalog catalog)
         {
-            thread=t.Id;folder=t.Folder;server=t.ServerProject;
+            thread=t.Id;folder=t.Folder;server=t.ServerProject;revision=t.DestinationRevision;
             unassigned=catalog.IsProjectless(thread);
             assigned=catalog.HasAssignment(thread);
             var p=catalog.Match(thread,"",null);
             desktop=p==null?"":p.Id;
             var linked=catalog.Find(server);
-            alias=linked==null?"":linked.Id;
+            alias=linked==null||linked.ServiceOnly?"":linked.Id;
         }
         internal bool Current(Chat t,ProjectCatalog catalog)
         {
-            if(t.Id!=thread||t.ServerProject!=server||
+            if(t.Id!=thread||t.ServerProject!=server||t.DestinationRevision!=revision||
                 (folder!=t.Folder&&!ProjectCatalog.SameDirectory(folder,t.Folder))||
                 catalog.Conflict(thread,server)||unassigned!=catalog.IsProjectless(thread)||
                 assigned!=catalog.HasAssignment(thread))return false;
             var p=catalog.Match(thread,"",null);
             var linked=catalog.Find(server);
-            return desktop==(p==null?"":p.Id)&&alias==(linked==null?"":linked.Id);
+            return desktop==(p==null?"":p.Id)&&alias==(linked==null||linked.ServiceOnly?"":linked.Id);
         }
     }
 
@@ -45,26 +46,34 @@ namespace DeskRewind
             internal ProjectMismatch(string reason):base(reason){}
         }
 
+        private ProjectInfo CurrentProject(ProjectInfo target)
+        {
+            if(target==null||target.ServerId=="")return null;
+            var current=projects.Find(target.Id);
+            return current!=null&&current.ServerId==target.ServerId&&current.Name==target.Name&&
+                current.ServiceOnly==target.ServiceOnly?current:null;
+        }
         private async Task<string> ConfirmNewProject(Chat t)
         {
-            string local;
-            if(!prefs.LocalTeams.TryGetValue(t.Id,out local)){
-                if(t.DraftProjectId!="")throw new ProjectMismatch();
-                return "";
-            }
+            var target=t.DraftProject;
+            if(target==null)return "";
             var current=await Task.Run(()=>ProjectCatalog.Load());
-            var project=current.Find(local);
-            var selected=projects.Find(local);
-            if(project==null||selected==null||t.DraftProjectId==""||
-                project.ServerId!=t.DraftProjectId||selected.ServerId!=project.ServerId||selected.Name!=project.Name)
-                throw new ProjectMismatch(L.T("无法确认所选项目的 Codex 编号，未发送。请刷新后再点项目旁的 ＋，或在官方 Codex 新建后接续。","Nothing sent. Couldn’t verify the Codex project ID. Refresh, then click + next to the project. You can also start the chat in Codex and resume it here."));
-            var read=await pipe.Call("project/read",new{projectId=project.ServerId});
-            if(!ProjectCatalog.VerifiedProject(project,read.M("project"),t.Folder))
+            var project=CurrentProject(target);
+            var local=current.Find(target.Id);
+            if(project==null||(projects.Loaded&&!current.Loaded)||
+                (!target.ServiceOnly&&(local==null||local.ServerId!=target.ServerId||local.Name!=target.Name))||
+                (target.ServiceOnly&&local!=null))
+                throw new ProjectMismatch(L.T("项目记录已变更，未发送。刷新后请在草稿上方重新选择项目。","The project listing changed. Refresh and select the project again. Nothing was sent."));
+            var read=await pipe.Call("project/read",new{projectId=target.ServerId});
+            var server=read.M("project");
+            if(t.DraftProject!=target||CurrentProject(target)==null||
+                !ProjectCatalog.VerifiedProject(target,server,t.Folder)||!ProjectCatalog.VerifiedProject(project,server,t.Folder)||
+                (local!=null&&!ProjectCatalog.VerifiedProject(local,server,t.Folder)))
                 throw new ProjectMismatch();
-            return project.ServerId;
+            return target.ServerId;
         }
 
-        private async Task CheckDestination(Chat t,ProjectTarget expected)
+        private async Task CheckDestination(Chat t,ProjectTarget expected,bool steering=false)
         {
             if(expected==null||!expected.Current(t,projects))throw new ProjectMismatch();
             var snapshot=Task.Run(()=>ProjectCatalog.Load());
@@ -73,6 +82,12 @@ namespace DeskRewind
             if(t.Attached){
                 var read=await pipe.Call("thread/read",new{threadId=t.Id,includeTurns=false});
                 if(!ProjectCatalog.MatchesThread(read,t.Id,t.ServerProject,t.Folder))throw new ProjectMismatch();
+                string status=read.M("thread").M("status").S("type");
+                if(!steering&&status!="idle"){
+                    if(status=="notLoaded")t.Attached=false;
+                    else t.External=true;
+                    throw new DeliveryHold(L.T("未确认这条对话处于空闲状态，已暂停发送。请重新读取核对。","The chat may still be running. Reload to check before sending."));
+                }
             }
             var current=await snapshot;
             if((projects.Loaded&&!current.Loaded)||!expected.Current(t,current)||!expected.Current(t,projects))

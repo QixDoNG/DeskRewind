@@ -185,7 +185,7 @@ namespace DeskRewind
             for(int n=2;t.Mentions.TryGetValue(token,out old)&&old.Path!=c.Path;n++)token="@["+c.Name+" "+n+"]";
             t.Mentions[token]=c;return token;
         }
-        private static Map WithMentions(Chat t,string text,string image,string model="")
+        private static Map WithMentions(Chat t,string text,string model="")
         {
             var extra=new List<object>();
             foreach(var item in t.Mentions){
@@ -194,7 +194,11 @@ namespace DeskRewind
                 text=text.Replace(item.Key,c.Path==ChromePlugin?"@Chrome":"$"+c.Slug);
                 extra.Add(new {type=c.Kind=="skill"?"skill":"mention",name=c.Name,path=c.Path});
             }
-            var args=Api.Turn(t.Id,text,image,model);
+            // Local documents use the same quoted path convention as the @ picker.
+            // Add them after resolving tool tokens so file names cannot invoke mentions.
+            var refs=t.Files.Where(f=>!f.Image).Select(f=>"@\""+f.Path+"\"").ToArray();
+            if(refs.Length>0)text+=(text.Length==0?"":"\n\n")+String.Join("\n",refs);
+            var args=Api.Turn(t.Id,text,t.Files.Where(f=>f.Image).Select(f=>f.Path),model);
             if(extra.Count>0)args["input"]=((object[])args["input"]).Concat(extra).ToArray();
             return args;
         }

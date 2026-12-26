@@ -127,6 +127,8 @@ namespace DeskRewind
             }
             if(rows.Children.Count==0)rows.Children.Add(Text(details.Count==0?L.T("服务未返回额度","No limits reported"):L.T("查看详情了解其他额度","See details for other limits"),12,"#71718F"));
             quotaInfo=String.Join("\n\n",details);
+            if(details.Count>0)quotaInfo+=L.T("\n\n以上按账号返回的额度窗口列出。部分订阅与 ChatGPT 共享额度，同一窗口不重复计算。缺失的额度未知。",
+                "\n\nThese limits come from your account. Some plans share usage with ChatGPT. Overlapping windows aren’t additive. Missing limits are unknown.");
             B("QuotaDetails").IsEnabled=details.Count>0;
             quotaStamp=now.ToLocalTime().ToString("HH:mm");
             Txt("QuotaStamp").Text=(L.English?"Updated "+quotaStamp:quotaStamp+" 更新")+(details.Count>1?L.State("   ·   更多额度 ›","   ·   More limits ›"):"");

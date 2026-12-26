@@ -13,6 +13,55 @@ namespace DeskRewind
     {
         private static void Check(bool test,string what){if(!test)throw new InvalidOperationException(what);}
         private static Map Packet(object packet){var j=new JavaScriptSerializer();return j.Deserialize<Map>(j.Serialize(packet));}
+        internal void CheckSwitchSpeed()
+        {
+            Sample();Select(recent[5]);Layout(1290,843);
+            var cycle=tabs.ToArray();
+            Check(cycle.Length==6,"six independent warm workspaces");
+            foreach(var chat in cycle){
+                Select(chat);Draft.Text="draft "+chat.Id;
+                for(int i=0;i<65;i++)chat.View.Append("row"+i,"assistant","A short, synthetic message");
+                Layout(1290,843);
+            }
+            var times=new double[100];var clock=new Stopwatch();
+            for(int i=0;i<times.Length;i++){
+                var owner=cycle[i%cycle.Length];
+                clock.Restart();Select(owner);Layout(1290,843);clock.Stop();
+                times[i]=clock.Elapsed.TotalMilliseconds;
+                Check(active==owner&&Draft.Text=="draft "+owner.Id,"timed seat lost its draft");
+            }
+            Array.Sort(times);
+            Console.WriteLine("PASS 100 six-seat cached switches, WPF layout, median {0:F2} ms, p95 {1:F2} ms, peak working set {2:F1} MiB (offscreen).",
+                times[49],times[94],Process.GetCurrentProcess().PeakWorkingSet64/1048576.0);
+        }
+        internal void CheckRefreshAndLaunch()
+        {
+            Sample();Layout(900,660);
+            var owner=active;
+            Draft.Text="Don't pass this text";Draft.Select(5,4);
+            int launches=0;openSkydive=()=>{launches++;return true;};
+            B("Skydive").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(launches==1&&owner==active&&Draft.SelectionStart==5&&Draft.SelectionLength==4&&Draft.Text=="Don't pass this text","launcher keeps draft private");
+            openSkydive=()=>false;B("Skydive").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(Txt("Footer").Text.Contains("Skydive")&&B("Skydive").ActualWidth>=76&&B("New").ActualWidth>=86,"launcher fallback and sizing");
+            prefs.Projects=true;expanded.Add(TeamKey(owner));fullLists.Add(TeamKey(owner));
+            var other=tabs[1];other.Prompts.Add(new Map());
+            notes[TeamKey(owner)]=new FocusNote{Priority=true};
+            Repaint();Layout(960,660);
+            B("CollapseProjects").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var toggle=treeHeads[TeamKey(owner)].Children.OfType<Button>().Last();
+            var caption=((DockPanel)toggle.Content).Children.OfType<TextBlock>().Select(c=>c.Text);
+            Check(!expanded.Any()&&!fullLists.Any()&&active==owner&&caption.Contains("★ ")&&caption.Contains("! 1")&&other.Prompts.Count==1,"collapse retains priority and attention count");
+            var prior=new Map{{"model","demo-model"},{"effort","ultra"}};
+            Check(SupportsQueuedModel(prior),"old model supported");
+            owner.Efforts["demo-model"]="ultra";
+            InstallModels(new System.Collections.Generic.List<Map>{Packet(new {model="demo-model",supportedReasoningEfforts=new[]{new{reasoningEffort="high"}}})},"demo-model","high",1);
+            Check(!SupportsQueuedModel(prior)&&NeedsModelChoice(owner),"vanished effort does not silently change");
+            owner.Model="gone";Header();
+            Check(NeedsModelChoice(owner)&&!SupportsQueuedModel(new Map{{"model","gone"}}),"vanished model needs confirmation");
+            Check(SupportsQueuedModel(new Map())&&owner.Draft=="Don't pass this text","server-managed model and drafts");
+            Console.WriteLine("PASS launch isolated, collapse with notices, stale models and effort guards.");
+        }
         private void CheckWorkspace(Chat a,Chat b)
         {
             string temp=Path.Combine(Path.GetTempPath(),"deskrewind-"+Guid.NewGuid().ToString("N"));
@@ -111,34 +160,68 @@ namespace DeskRewind
             tabs[2].Live=true;Repaint();
             Console.WriteLine("PASS office poses, pixel changes, cached cycle, idle rate, minimized and collapsed playback gates.");
         }
+        private void CheckCompatibilityRow(CompatibilityReport report,string label,string lamp)
+        {
+            ShowReport(report);Layout(900,620);
+            var caption=Txt("CompatibilityLabel");
+            var full=new TextBlock{Text=label,FontFamily=caption.FontFamily,FontSize=caption.FontSize,FontWeight=caption.FontWeight};
+            full.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+            Check(caption.Text==label&&Ui<Border>("CompatibilityLamp").Background==Paint(lamp),"compatibility row: "+label);
+            Check(caption.ActualWidth+1>=full.DesiredSize.Width&&B("CompatibilityRefresh").ActualWidth>20,"clipped status: "+label);
+        }
         private void CheckCompatibility()
         {
             var r=new CompatibilityReport{Day="2030-01-01",Studio=Compatibility.Version,Engine="1.9.0-alpha.3",
-                Fingerprint="one",SchemaOk=true,SmokeOk=true,ReleaseOk=true,PublicCompared=true};
+                Fingerprint="one",SchemaOk=true,SmokeAttempted=true,SmokeOk=true,ReleaseOk=true,PublicCompared=true};
             ReleaseCheck.Feed("<rss><channel><item><title>Codex CLI Release: 1.10.0</title><pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate></item>"+
                 "<item><title>Codex app</title><pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate></item></channel></rss>",r);
+            Check(ReleaseCheck.PreviewTag("[{\"tag_name\":\"rust-v1.3.0-alpha.2/../test\",\"prerelease\":true,\"draft\":false},{\"tag_name\":\"rust-v1.3.0-alpha.1\",\"prerelease\":true,\"draft\":false}]")=="1.3.0-alpha.1","preview source constrained");
+            r.Preview="1.12.0-alpha.6";r.PreviewCompared=true;r.PreviewIssues=new[]{"model/list"};
+            Check(r.State==CompatibilityState.Compatible&&r.Details().Contains(r.Preview),"preview changes are informational");
             Check(r.NewRelease&&r.Online&&r.Tested&&r.AppEntry.Contains("2026-12-10"),"official feed and version comparison");
             Check(ReleaseCheck.Newer("1.9.0",r.Engine)&&!ReleaseCheck.Newer("1.8.3",r.Engine)&&
                 ReleaseCheck.Tag("rust-v1.0.0/../test")==""&&ReleaseCheck.Tag("rust-v1.9.1")=="1.9.1","version and tag constraints");
             Check(Compatibility.Current(r,"one",r.Day)&&!Compatibility.Current(r,"two",r.Day)&&
                 !Compatibility.Current(r,"one","2030-01-02"),"repeat login cache, new engine, next day");
+            r.Day=Compatibility.Today;
+            CheckCompatibilityRow(r,"兼容正常","#238062");
+            r.LastEngine="1.8.0";r.LastEntry="earlier news";r.LastRelease="1.9.0";
+            Check(r.News&&r.EngineChange&&r.Details().Contains("1.10.0")&&r.Details().Contains("无须升级"),"version news in report");
+            CheckCompatibilityRow(r,"兼容正常","#238062");
             r.FeedOk=false;
-            Check(r.Severity==1&&r.Tested&&!Compatibility.Current(r,"one",r.Day),"partial internet stays retryable");
+            Check(r.Tested&&!Compatibility.Current(r,"one",r.Day),"partial internet stays retryable");
+            CheckCompatibilityRow(r,"检查未完成","#878C90");
             r.FeedOk=true;r.PublicIssues=new[]{"project/read"};
-            Check(r.Severity==1&&r.Label.Contains("新版")&&r.Tested,"upstream difference is distinct from local failure");
+            CheckCompatibilityRow(r,"需要复核","#BE851E");
             var fake=Packet(new{Start=new{properties=new{cwd=new{type="string"}},required=new[]{"cwd","newKey"}}});
             var drift=new System.Collections.Generic.SortedSet<string>();
             ProtocolCheck.Fields(fake,"Start +cwd projectId",drift,true);
             Check(drift.Count==2&&drift.Contains("Start.projectId")&&drift.Any(x=>x.Contains("newKey")),"missing field and newly required parameter");
             r.LocalIssues=drift.ToArray();
-            Check(r.Severity==2&&!r.Tested&&r.Details().Contains("Start.projectId"),"local break takes priority");
+            Check(!r.Tested&&r.Details().Contains("Start.projectId"),"local break takes priority");
+            CheckCompatibilityRow(r,"兼容异常","#B14130");
+            r.LocalIssues=new string[0];r.PublicIssues=new string[0];
+            try{
+                L.English=true;
+                var en=new Studio(true);
+                en.CheckCompatibilityRow(r,"Compatible","#238062");
+                Check(en.compatibilityDetails.Contains("1.10.0")&&en.compatibilityDetails.Contains("DeskRewind update"),"CLI news retained in English details");
+                r.SmokeOk=false;r.PublicCompared=false;
+                en.CheckCompatibilityRow(r,"Compatibility issue","#B14130");
+                r.SmokeAttempted=false;
+                en.CheckCompatibilityRow(r,"Check incomplete","#878C90");
+                Check(en.compatibilityDetails.Contains("Not run"),"unavailable test must not report failure");
+                r.SmokeAttempted=r.SmokeOk=r.PublicCompared=true;
+                r.PublicIssues=new[]{"thread/list"};
+                en.CheckCompatibilityRow(r,"Review needed","#BE851E");
+                r.Studio="0.5.0";
+                en.CheckCompatibilityRow(r,"Check pending","#878C90");
+            }finally{L.English=false;}
             bool rejected=false;
             try{ReleaseCheck.Feed("<!DOCTYPE rss [<!ENTITY test 'untrusted'>]><rss/>",r);}catch(System.Xml.XmlException){rejected=true;}
             Check(rejected,"reject DTDs");
-            ShowCompatibility(r.Label,r.Severity,r.Details());Layout(910,635);
-            Check(Txt("CompatibilityLabel").ActualWidth>45&&B("CompatibilityRefresh").ActualWidth>20,"compatibility row at minimum width");
-            ShowCompatibility("本机通过 · 有新版",0,"示例结果");
-            Console.WriteLine("PASS daily cache, version changes, public and local protocol drift, offline retry and compatibility display.");
+            ShowSampleCompatibility();
+            Console.WriteLine("PASS compatibility labels, lamp colors, bilingual layout, release news, public and local drift, daily cache, pending and incomplete checks.");
         }
         private void CheckDashboard(Chat a,Chat b)
         {
@@ -154,7 +237,7 @@ namespace DeskRewind
                 int step=Array.IndexOf(levels,choice);
                 dial.SetIndex(step);Layout(910,635);
                 Check(dial.Value==step&&painted.Add(dial.Accent.ToString())&&dial.Accent==lamp.Background,"distinct scale and lamp accents");
-                Check(TurnInput(a,"test","").S("effort")==choice,"visible level = outgoing effort");
+                Check(TurnInput(a,"test").S("effort")==choice,"visible level = outgoing effort");
                 Check(B("Submit").Content.ToString().Contains(EffortName(choice))==(step>=5),"send warning follows effort");
                 Check(panel.Background.ToString()=="#FFD6D7D4"&&B("EffortChoice").Background.ToString()=="#FFDBDCD9","neutral panel and selector");
                 Check(B("Submit").Background==lamp.Background&&B("Submit").ToolTip.ToString().Contains(EffortName(choice)),"send follows the dial");
@@ -169,13 +252,13 @@ namespace DeskRewind
             ChangeEffort(a,configured,"");
             Check(dial.Value==3&&lamp.Background==Paint("#716287")&&SignalLevel(new[]{"high","max"},"max")==0&&SignalLevel(new[]{"high","persistent"},"persistent")==2,"ordinary signal");
             dial.SetIndex(5);Check(lamp.Background==Paint("#956720"),"amber ultra");
-            var before=TurnInput(a,"test","");
-            Check(before.S("effort")=="ultra"&&TurnInput(b,"test","").S("effort")=="xhigh","effort crossed seats");
+            var before=TurnInput(a,"test");
+            Check(before.S("effort")=="ultra"&&TurnInput(b,"test").S("effort")=="xhigh","effort crossed seats");
             Select(b);Check(dial.Value==3&&lamp.Background==Paint("#716287")&&B("Submit").Background==lamp.Background&&!B("Submit").Content.ToString().Contains("极致"),"other seat");
             Select(a);Check(dial.Value==5&&B("Submit").Background==Paint("#956720"),"effort restore");
             a.Live=true;Header();dial.SetIndex(6);Check(lamp.Background==Paint("#A05242"),"terracotta persistent");
             Check(Txt("EffortWarningText").Text.StartsWith("下轮")&&edge.BorderBrush==lamp.Background,"steering only changes next effort");
-            Check(before.S("effort")=="ultra"&&TurnInput(a,"test","").S("effort")=="persistent"&&Txt("EffortTitle").Text=="下轮强度","live effort");
+            Check(before.S("effort")=="ultra"&&TurnInput(a,"test").S("effort")=="persistent"&&Txt("EffortTitle").Text=="下轮强度","live effort");
             Check(!B("Submit").Content.ToString().Contains("持续")&&B("Submit").Background==lamp.Background&&B("Submit").ToolTip.ToString().Contains("下轮"),"steer explains the next-turn color");
             a.Live=false;Header();Check(B("Submit").Content.ToString().Contains("持续"),"warning returns when idle");
             a.Sending=true;Header();dial.SetIndex(0);Check(dial.Value==6,"sending");
@@ -183,7 +266,7 @@ namespace DeskRewind
             available.Add(Packet(new{model="other",defaultReasoningEffort="low",
                 supportedReasoningEfforts=new[]{new{reasoningEffort="low"},new{reasoningEffort="high"}}}));
             Header();Check(dial.Count==2&&dial.Value==0&&dial.Accent==Paint("#496F72"),"model levels");
-            dial.SetIndex(1);Check(TurnInput(a,"test","").S("effort")=="high","second model choice");
+            dial.SetIndex(1);Check(TurnInput(a,"test").S("effort")=="high","second model choice");
             a.Model="unlisted";Header();Check(dial.Value==-1&&!dial.IsEnabled&&B("Submit").Background==Paint("#555C6A")&&panel.Background.ToString()=="#FFD6D7D4","unknown effort stays neutral");
             Check(warning.Visibility==Visibility.Collapsed&&edge.BorderBrush==null,"no stale effort alert");
             a.Model="";Header();Check(dial.Value==6,"model restore");
@@ -239,13 +322,13 @@ namespace DeskRewind
             Header();
             Check(MissingModel&&B("Models").Content.ToString().Contains("请选择"),"missing model warning");
             a.Model="fixture";
-            Check(TurnInput(a,"test","").S("model")=="fixture"&&TurnInput(a,"test","").S("effort")=="low","per-turn model override");
-            Check(!TurnInput(b,"test","").ContainsKey("model")&&!TurnInput(b,"test","").ContainsKey("effort"),"model setting crossed tab boundary");
+            Check(TurnInput(a,"test").S("model")=="fixture"&&TurnInput(a,"test").S("effort")=="low","per-turn model override");
+            Check(!TurnInput(b,"test").ContainsKey("model")&&!TurnInput(b,"test").ContainsKey("effort"),"model setting crossed tab boundary");
             configured="local-model";configuredEffort="high";a.Model="";
             available.Add(Packet(new {model="local-model",defaultReasoningEffort="low",supportedReasoningEfforts=new[]{new {reasoningEffort="high"}}}));
             Header();
-            Check(!MissingModel&&B("Models").Content.ToString().Contains(configured)&&TurnInput(a,"test","").S("model")==configured&&
-                TurnInput(a,"test","").S("effort")=="high","restore configured model and effort after a previous alternative");
+            Check(!MissingModel&&B("Models").Content.ToString().Contains(configured)&&TurnInput(a,"test").S("model")==configured&&
+                TurnInput(a,"test").S("effort")=="high","restore configured model and effort after a previous alternative");
             configured="";configuredEffort="";available.Clear();
             a.View=new Transcript();
             for(int n=0;n<250;n++)a.View.Append("message"+n,"assistant","示例消息  "+n);
@@ -258,6 +341,9 @@ namespace DeskRewind
                 result=new{content=new[]{new{type="text",text=HostError}}}};
             var noBrowser=new{type="mcpToolCall",id="chrome-empty",server="cua_repl",tool="js",status="completed",
                 result=new{content=new[]{new{type="text",text="{\"browsers\":[],\"errors\":[\"Browsers: Error: "+HostError+"\"]}"}}}};
+            var chromeInventory=Packet(new{type="mcpToolCall",server="cua_repl",tool="js",status="completed",
+                result=new{content=new[]{new{type="text",text="{\"browsers\":[{\"id\":\"chrome\"}]}"}}}});
+            Check(ChromeAvailable(chromeInventory)&&!ChromeAvailable(Packet(noBrowser))&&!ChromeAvailable(Packet(denied)),"Chrome inventory, failure and plugin are separate");
             Check(BrowserHostFailed(Packet(noBrowser))&&!BrowserHostFailed(Packet(new{type="agentMessage",text=HostError})),
                 "browser inventory and untrusted text");
             Check(!BrowserHostFailed(Packet(new{type="mcpToolCall",server="cua_repl",tool="js",status="completed",
@@ -267,7 +353,7 @@ namespace DeskRewind
                 !B("Chrome").Content.ToString().Contains("!"),"browser hint routed to seat");
             Console.WriteLine("PASS browser host diagnostics, user text ignored and failure isolated by thread.");
             ProcessEvent(Packet(new {method="item/agentMessage/delta",@params=new {threadId=b.Id,turnId=b.Turn,itemId="delta",delta="hello 你好"}}));
-            Check(SteerInput(b,"more","").S("expectedTurnId")==b.Turn&&!SteerInput(b,"more","").ContainsKey("model"),"target active turn");
+            Check(SteerInput(b,"more").S("expectedTurnId")==b.Turn&&!SteerInput(b,"more").ContainsKey("model"),"target active turn");
             Check(b.View.ContainsKey("delta")&&!a.View.ContainsKey("delta"),"cross-thread response");
             ProcessEvent(Packet(new {method="item/agentMessage/delta",@params=new {threadId=b.Id,turnId="stale",itemId="late",delta="no"}}));
             Check(!b.View.ContainsKey("late"),"ignored stale data");
@@ -317,7 +403,7 @@ namespace DeskRewind
                     ModelInfo(pipe);
                     for(int n=0;checkingModels&&n<400;n++)await System.Threading.Tasks.Task.Delay(100);
                     Check(!checkingModels&&available.Count>0,"catalog");
-                    var payload=TurnInput(active,"local fixture","");
+                    var payload=TurnInput(active,"local fixture");
                     Console.WriteLine("PASS desktop={0}, choices={1}, missing={2}, picker shows configured={3}, draft model matches={4}, effort matches={5}",
                         exe.EndsWith(@"\app\resources\codex.exe"),available.Count,MissingModel,
                         B("Models").Content.ToString().Contains(configured),payload.S("model")==configured,
@@ -330,7 +416,7 @@ namespace DeskRewind
                     Console.WriteLine("Quota windows={0}, local time={1}, supported dial levels={2}",count,quotaStamp,dial.Count);
                     foreach(var line in quotaInfo.Split('\n').Where(s=>s.Contains("    剩余 ")))Console.WriteLine(line);
                     for(int i=0;i<levels.Length;i++){
-                        dial.SetIndex(i);Check(TurnInput(active,"unsent","").S("effort")==levels[i],"unsent effort");
+                        dial.SetIndex(i);Check(TurnInput(active,"unsent").S("effort")==levels[i],"unsent effort");
                     }
                     Console.WriteLine("PASS all supported efforts in unsent payloads.");
                     ClearQuota("done");
@@ -360,7 +446,7 @@ namespace DeskRewind
                     Check(lines.Count>0&&lines.Any(l=>t.View.ContainsKey(l.Item1)),"stable history ids");
                     for(int n=0;checkingModels&&n<80;n++)await System.Threading.Tasks.Task.Delay(100);
                     Check(!checkingModels&&available.Count>0,"model catalog");
-                    var simulated=TurnInput(t,"unsent probe","");
+                    var simulated=TurnInput(t,"unsent probe");
                     Console.WriteLine("Model catalog size={0}, selection required={1}, configured model in picker={2}, unsent payload matches config={3}, effort matches={4}",
                         available.Count,MissingModel,B("Models").Content.ToString().Contains(configured),simulated.S("model")==configured,simulated.S("effort")==configuredEffort);
                     Layout(1190,840);
@@ -384,16 +470,29 @@ namespace DeskRewind
                     L.English=true;args[0]=args[0].Substring(0,args[0].Length-3);
                 }
                 if(args.Length==2&&args[0]=="--render-switch"){new Studio(true).RenderSwitch(args[1]);return 0;}
+                if(args.Length==2&&args[0]=="--render-signals"){new Studio(true).RenderTaskSignals(args[1]);return 0;}
+                if(args.Length==2&&args[0]=="--render-files"){new Studio(true).RenderFiles(args[1]);return 0;}
+                if(args.Length==2&&args[0]=="--render-project"){new Studio(true).RenderDraftProject(args[1]);return 0;}
                 if(args.Length==2&&(args[0]=="--render-progress"||args[0]=="--render-wall")){
                     new Studio(true).RenderProgressFixture(args[1],args[0]=="--render-wall");return 0;
                 }
                 if(args.Length==2&&args[0]=="--render-exit"){new Studio(true).RenderExitFixture(args[1]);return 0;}
+                if(args.Length==1&&args[0]=="--cloud-check"){new Studio(true).CheckCloudCache(false);return 0;}
+                if(args.Length==1&&args[0]=="--cloud-link"){new Studio(true).CheckCloudCache(true);return 0;}
+                if(args.Length==2&&args[0]=="--render-cloud"){new Studio(true).RenderCloudList(args[1]);return 0;}
                 if(args.Length==1&&args[0]=="--projects-probe"){new Studio(true).VerifyProjects();return 0;}
                 if(args.Length==1&&args[0]=="--catalog-probe"){new Studio(true).VerifyPicker();return 0;}
                 if(args.Length==1&&args[0]=="--read-probe"){
                     new Studio(true).VerifyRead(Environment.GetEnvironmentVariable("DESKREWIND_TEST_THREAD"));return 0;
                 }
+                if(args.Length==1&&args[0]=="--bench"){new Studio(true).CheckSwitchSpeed();return 0;}
+                if(args.Length==1&&args[0]=="--skydive-probe"){bool resolved=SkydiveApp.Resolve(false);Console.WriteLine("Skydive entry resolved={0}. No activation.",resolved);return resolved?0:1;}
                 if(args.Length!=0)return 2;
+                CloudReaderTests.Run();
+                CloudDecoderTests.Run();
+                new Studio(true).CheckCloudUpdates();
+                new Studio(true).CheckLocalUpdates();
+                new Studio(true).CheckRefreshAndLaunch();
                 new Studio(true).CheckLanguages();
                 ReadingTests.Run();
                 Console.WriteLine("PASS virtualized reading tests.");

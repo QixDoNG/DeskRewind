@@ -17,8 +17,8 @@ namespace DeskRewind
             var wait=tabs[1];wait.Live=true;
             wait.Prompts.Add(Packet(new{method="item/tool/requestUserInput"}));
             var work=tabs[2];work.Live=true;
-            for(int i=0;i<2;i++)work.Outbox.Add(new QueuedMessage{Text="private queue",Image=""});
-            tabs[4].Draft="private draft";tabs[4].Image=@"D:\private\sketch.png";
+            for(int i=0;i<2;i++)work.Outbox.Add(new QueuedMessage{Text="private queue"});
+            tabs[4].Draft="private draft";tabs[4].Files.Add(new AttachedFile(@"D:\private\sketch.png"));
             Select(work);
         }
 
@@ -68,10 +68,10 @@ namespace DeskRewind
             Check(result==false&&review.Visit==draft,"jump tracks the chat, not the index");
             tabs.Reverse();
             VisitExitSeat(review.Visit);
-            Check(active==draft&&Draft.Text=="private draft"&&draft.Image.EndsWith("sketch.png")&&
+            Check(active==draft&&Draft.Text=="private draft"&&draft.Files.Single().Path.EndsWith("sketch.png")&&
                 work.Outbox.Count==2&&wait.Prompts.Count==1,"jump preserved draft, queue and request");
 
-            first.Draft="\r\n ";done.Image="photo.png";
+            first.Draft="\r\n ";done.Files.Add(new AttachedFile("photo.png"));
             var extra=new Chat("new-exit","新对话"){DraftTitle="仅有标题",Ready=true};tabs.Add(extra);
             pasteJobs[wait]=new object();
             work.QueuePaused=true;
@@ -89,10 +89,10 @@ namespace DeskRewind
             click(review.Leave);
             Check(!result.HasValue&&ExitSeats().Any(s=>s.Queue=="排队 1 条"&&s.Task=="队列发送中"),"recheck before exit, no duplicate head");
             click(review.Leave);Check(result==true,"explicit exit only");
-            tabs.Remove(extra);pasteJobs.Clear();first.Draft="";done.Image="";done.Unknown=false;
+            tabs.Remove(extra);pasteJobs.Clear();first.Draft="";done.Files.Clear();done.Unknown=false;
             wait.Prompts.Clear();wait.Live=false;
             work.Sending=work.Live=false;work.QueueSending=null;work.Outbox.Clear();
-            Draft.Clear();draft.Image="";first.External=true;
+            Draft.Clear();draft.Files.Clear();first.External=true;
             Check(review.Refresh()&&ExitSeats().Count==0&&ConfirmExit(),"idle and external work do not prompt");
             Console.WriteLine("PASS per-seat exit review, task and queue transitions, title, text, image and paste drafts, safe return and exact chat routing.");
         }

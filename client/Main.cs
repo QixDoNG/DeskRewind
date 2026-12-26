@@ -33,6 +33,7 @@ namespace DeskRewind
             var local=new Map();
             foreach(string name in project.Distinct())local[name]=new Map{{"name",name},{"id",name},{"rootPaths",new[]{L.T(@"D:\示例\","D:\\Examples\\")+name}}};
             projects=ProjectCatalog.Parse(new Map{{"local-projects",local}});
+            foreach(var demo in projects.Items)demo.ServerId="demo-"+demo.Id;
             var demoRoles=new[]{"art","research","media","code","writing"};
             for(int i=0;i<examples.Length;i++){
                 var t=new Chat("demo-"+i,examples[i]){Ready=true,View=new Transcript(),Folder=L.T(@"D:\示例\","D:\\Examples\\")+project[i]};
@@ -89,7 +90,7 @@ namespace DeskRewind
             if(args.Length!=0)return 2;
             bool fresh;
             using(var gate=new Mutex(true,@"Local\DeskRewind_Studio_v2",out fresh)){
-                if(!fresh){MessageBox.Show(L.T("已有 Studio 窗口，本次未启动新窗口。\n\n若要升级，请等原窗口任务结束，复制好草稿，退出旧版后再打开 0.5.0。","DeskRewind is already open.\n\nTo update, wait for tasks to finish, save any drafts and quit the older version before starting 0.5.0."),"DeskRewind Studio 0.5.0");return 0;}
+                if(!fresh){MessageBox.Show(L.T("已有 Studio 窗口，本次未启动新窗口。\n\n若要升级，请等原窗口任务结束，复制好草稿，退出旧版后再打开 0.6.2。","DeskRewind is already open.\n\nTo update, wait for tasks to finish, save any drafts and quit the older version before starting 0.6.2."),"DeskRewind Studio 0.6.2");return 0;}
                 try{
                     var app=new Application();var studio=new Studio(false);
                     return app.Run(studio.Open());

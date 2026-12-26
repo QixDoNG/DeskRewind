@@ -37,6 +37,7 @@ namespace DeskRewind
         }
         internal void BeginProgress()
         {
+            Signals.Reset("");
             ProgressVersion++;
             LastResult=LastPhase=LastTurnStatus=ReadIssue=IndexState="";
             Steps.Clear();
@@ -62,6 +63,7 @@ namespace DeskRewind
         }
         internal void EndProgress(Map turn)
         {
+            Signals.Reset(turn.S("id")!=""?turn.S("id"):Turn);
             foreach(var item in turn.Rows("items"))
                 if(item.S("type")=="agentMessage")ObserveLine(Json.Message(item,""));
             LastTurnStatus=turn.S("status");Updated=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -108,7 +110,7 @@ namespace DeskRewind
             indexingProgress=true;progressMessage="";
             DrawProgress();
             try{
-                var request=new Map{{"limit",100},{"useStateDbOnly",true},{"sortKey","updated_at"},{"sortDirection","desc"}};
+                var request=new Map{{"limit",100},{"useStateDbOnly",true},{"currentAccountOnly",true},{"sortKey","updated_at"},{"sortDirection","desc"}};
                 if(cursor!="")request.Add("cursor",cursor);
                 var data=await service.Call("thread/list",request);
                 if(service!=pipe||generation!=progressGeneration||shutting)return;
@@ -119,7 +121,7 @@ namespace DeskRewind
                 if(!earlier){
                     var missing=prefs.Highlights.Keys.Where(key=>!catalog.ContainsKey(key)).ToArray();
                     for(int i=0;i<missing.Length;i+=100){
-                        var extra=await service.Call("thread/list",new{includedThreadIds=missing.Skip(i).Take(100).ToArray(),limit=100,useStateDbOnly=true});
+                        var extra=await service.Call("thread/list",new{includedThreadIds=missing.Skip(i).Take(100).ToArray(),limit=100,useStateDbOnly=true,currentAccountOnly=true});
                         if(service!=pipe||generation!=progressGeneration||shutting)return;
                         AddProgressIndex(extra);
                     }

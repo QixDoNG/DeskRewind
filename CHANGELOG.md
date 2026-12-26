@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.6.2 · 2026-12-27 · Public preview
+
+This release brings the local builds below to GitHub for the first time.
+
+- Find local and linked cloud conversations together under Projects and Recent. Colored bars mark local desks. Blue clouds open the original ChatGPT page without replacing a desk.
+- Refresh the current account’s local index without reloading drafts or transcripts. Keep the latest cached cloud page separate and show its age.
+- Hide cloud titles when account or original ID checks fail. Add local linking, unlinking, bilingual guidance, offline regression tests and a bundled MIT-licensed Brotli decoder.
+
+### 0.6.1 · Included in 0.6.2
+
+- Restore recent reading positions with text excerpts, on-demand images and expandable work logs. Manual scrolling takes priority over automatic recovery.
+- Put Skydive beside Dot and collapse all project groups without losing track of pending requests.
+- Match unconfirmed messages by client ID and pause delivery when the destination, permissions, model or effort need review. Edit a paused message without overwriting another draft.
+- Show live tool progress and distinguish automatic reviews, requests, waits, failures and completed turns in the office. Show existing goals on demand without changing project notes.
+- Refresh the model catalog after change notifications, distinguish browser host availability from plugin discovery and check isolated project handoff. CLI previews have an advisory role only.
+
+### 0.5.3 · Included in 0.6.2
+
+- Choose a Codex project above the message box, or switch back to **No project** before the first send. Changing projects keeps the title, text and attachments in place.
+- Keep projects and folder groups above individual chats. Open **More Codex projects** to find projects that have no visible conversations. Existing chats keep their original assignments.
+
+### 0.5.2 · Included in 0.6.2
+
+- Drop files into a chat, paste a selection from File Explorer or choose **+ Files**. Mix documents, images and clipboard screenshots in one draft.
+- Inspect each path on hover, remove one attachment at a time and keep each tab’s selection separate. Queued messages pause if a file is missing.
+
+### 0.5.1 · Included in 0.6.2
+
+- Keep Codex release news in the compatibility report. A newer CLI or a change in the desktop version no longer triggers a sidebar warning on its own.
+- Show green for passing checks, amber for published API differences and red for local failures. Pending and incomplete checks stay gray.
+
 ## 0.5.0 · 2026-12-20 · Public preview
 
 - Switch between English and Simplified Chinese from the top left. Studio follows the Windows display language until you choose a preference.

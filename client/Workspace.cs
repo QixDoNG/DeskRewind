@@ -11,9 +11,10 @@ namespace DeskRewind
         internal string DraftTitle="",ParentFolder="";
         internal bool Independent;
         internal bool Standalone {get{return Independent||New&&Folder=="";}}
-        internal bool HasDraft {get{return Draft!=""||Image!=""||New&&DraftTitle.Trim()!="";}}
+        internal bool HasDraft {get{return Draft!=""||Files.Count>0||New&&DraftTitle.Trim()!="";}}
         internal string ProposedTitle(string text){
-            return DraftTitle.Trim()!=""?DraftTitle.Trim():text.Trim()==""?L.T("图片对话","Image chat"):Json.Short(text,75);
+            return DraftTitle.Trim()!=""?DraftTitle.Trim():text.Trim()!=""?Json.Short(text,75):
+                Files.Exists(f=>!f.Image)?L.T("文件对话","File chat"):L.T("图片对话","Image chat");
         }
     }
 
@@ -24,6 +25,7 @@ namespace DeskRewind
         private bool showingDraft;
         private void SetupDraft()
         {
+            B("DraftProject").Click+=delegate{OpenDraftProjects();};
             var field=Ui<System.Windows.Controls.TextBox>("DraftTitle");
             field.TextChanged+=delegate{
                 if(showingDraft||active==null||!active.New||active.Sending)return;
@@ -65,6 +67,7 @@ namespace DeskRewind
                 if(field.Text!=t.DraftTitle)field.Text=t.DraftTitle;
                 Display(Txt("TitleHint"),field.Text.Length==0);
                 bar.IsEnabled=!t.Sending;
+                ShowDraftProject(t);
                 bool own=t.Folder=="";
                 if(own&&t.ParentFolder=="")t.ParentFolder=DefaultParent;
                 var path=own?t.ParentFolder:t.Folder;

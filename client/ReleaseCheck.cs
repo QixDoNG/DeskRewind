@@ -38,6 +38,32 @@ namespace DeskRewind
         {
             return Regex.Match(raw??"",@"\A(?:rust-v)?(\d{1,6}\.\d{1,6}\.\d{1,6})\z",RegexOptions.CultureInvariant).Groups[1].Value;
         }
+        internal static string PreviewTag(string json)
+        {
+            // No user-configured hosts or release assets. Constrain the tag before
+            // looking up a plain JSON contract under the official source tree.
+            var data=ProtocolCheck.Parse("{\"releases\":"+json+"}");
+            foreach(var release in data.Rows("releases")){
+                if(!object.Equals(release.Get("prerelease"),true)||!object.Equals(release.Get("draft"),false))continue;
+                var tag=Regex.Match(release.S("tag_name"),@"\Arust-v(\d{1,6}\.\d{1,6}\.\d{1,6}-(?:alpha|beta|rc)\.\d{1,6})\z",RegexOptions.CultureInvariant);
+                if(tag.Success)return tag.Groups[1].Value;
+            }
+            return "";
+        }
+        private static void ComparePreview(CompatibilityReport r,CompatibilityReport prior)
+        {
+            try{
+                r.Preview=PreviewTag(Download("https://api.github.com/repos/openai/codex/releases?per_page=8",5000000));
+                if(r.Preview=="")return;
+                if(prior!=null&&prior.Fingerprint==r.Fingerprint&&prior.Studio==r.Studio&&
+                    prior.Preview==r.Preview&&prior.PreviewCompared&&prior.PreviewIssues!=null){
+                    r.PreviewIssues=prior.PreviewIssues;r.PreviewCompared=true;return;
+                }
+                var schema=Download(Source+r.Preview+Bundle,ProtocolCheck.MaxBytes);
+                r.PreviewIssues=ProtocolCheck.Inspect(schema,false);
+                r.PreviewCompared=true;
+            }catch(Exception){ /* Preview news never changes the local compatibility lamp. */ }
+        }
         internal static bool Newer(string candidate,string installed)
         {
             if(String.IsNullOrEmpty(installed))return false;
@@ -85,6 +111,7 @@ namespace DeskRewind
                 r.ReleaseOk=r.Latest!="";
             }catch(Exception){}
             try{Feed(Download(Changelog+"/rss.xml",12000000),r);}catch(Exception){}
+            ComparePreview(r,previous);
             if(Tag(r.Latest)=="")return;
             if(previous!=null&&previous.Studio==r.Studio&&previous.Fingerprint==r.Fingerprint&&
                 r.Latest==previous.Latest&&previous.PublicCompared&&previous.PublicIssues!=null){

@@ -628,7 +628,7 @@ namespace DeskRewind
                 int[] shirts={0x7a66cd,0xede7ce,0xf26886,0x2678a0,0x529265,0x6c68c2};
                 int face=skins[v],locks=hair[v],cloth=Mix(shirts[v],tint,20);
                 bool done=state=="done",busy=state=="busy";
-                bool sleep=state=="idle",wait=state=="wait";
+                bool sleep=state=="idle"||state=="waiting",wait=state=="wait";
                 int y=done?19:sleep?25+phase:busy?22+(phase==2?1:0):21;
                 // Jacket, collar, hands.
                 R(x-8,37,17,10,Ink);R(x-7,38,15,8,cloth);
@@ -747,9 +747,40 @@ namespace DeskRewind
             }
             private void Signal(int x,string state)
             {
+                if(state=="review"){
+                    // A cobalt shield with a gold center, distinct from the
+                    // raised yellow question board used for human attention.
+                    int[] half={2,5,8,8,8,8,8,8,7,7,6,5,4,3,2,1,0};
+                    for(int i=0;i<half.Length;i++){
+                        int w=half[i];
+                        R(x-w,3+i,2*w+1,1,Ink);
+                        if(i>0&&w>0)R(x-w+1,3+i,2*w-1,1,Cream);
+                        if(i>1&&w>2){
+                            R(x-w+2,3+i,w-2,1,0x277ed0);
+                            R(x,3+i,w-1,1,0x244b99);
+                        }
+                    }
+                    R(x-1,7,3,1,Sun);R(x-2,8,5,3,Sun);
+                    R(x-1,11,3,3,Sun);R(x,8,1,2,Cream);return;
+                }
+                if(state=="failed"||state=="check"){
+                    bool failed=state=="failed";
+                    R(x-8,6,17,10,Ink);R(x-5,3,11,16,Ink);
+                    R(x-7,5,15,12,Ink);R(x-6,4,13,14,Ink);
+                    R(x-7,6,15,10,Cream);R(x-5,4,11,14,Cream);R(x-6,5,13,12,Cream);
+                    int c=failed?0xbf3045:0xb06010;
+                    R(x-6,7,13,8,c);R(x-4,5,9,12,c);R(x-5,6,11,10,c);
+                    if(failed){
+                        for(int i=0;i<7;i++){
+                            R(x-4+i,7+i,2,2,Cream);R(x+2-i,7+i,2,2,Cream);
+                        }
+                    }else{R(x-1,7,3,5,Cream);R(x-1,13,3,2,Cream);}
+                    return;
+                }
                 bool done=state=="done";
-                if(!done&&state!="busy")return;
+                if(!done&&state!="busy"&&state!="waiting")return;
                 int fill=done?0x00784f:0x343dac,mark=0xffffff;
+                if(state=="waiting")fill=0x26617d;
                 R(x-8,5,17,11,Ink);R(x-6,3,13,15,Ink);
                 R(x-7,5,15,11,Cream);R(x-6,4,13,13,Cream);
                 R(x-6,6,13,9,fill);R(x-5,5,11,11,fill);
@@ -762,6 +793,9 @@ namespace DeskRewind
                         R(a-2,9,5,1,Sun);R(a,7,1,5,Sun);R(a-1,8,3,3,Cream);
                         R(a-1,16,2,2,0x6effaf);
                     }
+                }else if(state=="waiting"){
+                    R(x-1,6,2,6,mark);R(x,10,4,2,mark);
+                    R(x+3,6+phase,2,2,Sun);
                 }else{
                     R(x-4,6,9,1,mark);R(x-4,14,9,1,mark);
                     for(int i=0;i<4;i++){

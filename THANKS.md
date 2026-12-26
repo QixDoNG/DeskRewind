@@ -16,6 +16,8 @@
 
 至于那间小办公室，灵感来自 [whatsmyagentdoing](https://github.com/Charonyuu/whatsmyagentdoing) 和 [Pixel Office](https://github.com/kseriri/Pixel-Office)。让同一项目的伙伴挨着坐，让忙碌、等候与小憩各有神态，几案之间便有了烟火气。DR 的人物和房间由我们自己用代码绘制。
 
+两地散落的对话，也该有一张同席而坐的目录。感谢 [GPT Vault](https://github.com/hafung/gpt-vault) 给我们的启发，让我想到，借桌面端留下的那一页目录，便能为云端的旧话指一条归路。也感谢 [Google Brotli](https://github.com/google/brotli) 的贡献者。读这一页时，DR 用到了他们的解码器，改动和许可见[随附说明](third_party/Brotli/README.md)。
+
 ## 也谢谢肯停下来，写几句话的人
 
 有人说[窗口重名，实在难认](https://github.com/openai/codex/issues/30331)，有人记下[重开对话，竟跳回了旧消息](https://github.com/openai/codex/issues/35431)，还有人盼着[点一个链接，就能回到指定的窗口](https://github.com/openai/codex/issues/29605)。这些看似琐碎的叙述，后来成了我们反复试验的题目。
@@ -36,6 +38,9 @@ I started DeskRewind because I wanted to check another AI conversation and come 
 - **[WindowMux](https://github.com/scottjreece/WindowMux)** · Color and shortcuts keep a group of windows within reach.
 - **[TaskBarRenamer](https://github.com/kwaschny/TaskBarRenamer)** · A useful name on the taskbar can distinguish otherwise identical windows.
 - **[Codex Sidebar Enhancement](https://github.com/QingLanLay/codex-sidebar-enhancement)** · Keep frequently used chats and their status in sight.
+
+- **[GPT Vault](https://github.com/hafung/gpt-vault)** showed how the Windows desktop cache could help people find their cloud chats alongside local work. Studio uses its own read-only list reader.
+- Thanks to the **[Google Brotli contributors](https://github.com/google/brotli)** for the C# decoder. [Source and changes](third_party/Brotli/README.md) · [MIT license](third_party/Brotli/LICENSE)
 
 ## Keeping your place
 

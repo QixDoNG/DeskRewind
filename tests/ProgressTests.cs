@@ -176,8 +176,98 @@ namespace DeskRewind
             using(var file=File.Open(path,FileMode.CreateNew,FileAccess.Write))encoder.Save(file);
         }
 
+        private void SetupTaskSignals()
+        {
+            Sample();
+            tabs.Add(recent[5]);
+            foreach(var seat in tabs.ToArray()){
+                seat.Live=seat.Attached=true;seat.Notice="";seat.Turn="turn-"+seat.Id;
+                ProcessEvent(Packet(new{method="turn/started",@params=new{threadId=seat.Id,turn=new{id=seat.Turn}}}));
+            }
+            var a=tabs[0];var b=tabs[1];var c=tabs[2];var d=tabs[3];var e=tabs[4];var f=tabs[5];
+            ProcessEvent(Packet(new{method="item/started",@params=new{threadId=a.Id,turnId=a.Turn,
+                item=new{id="job",type="mcpToolCall",tool="render",status="inProgress"}}}));
+            ProcessEvent(Packet(new{method="item/autoApprovalReview/started",@params=new{threadId=b.Id,turnId=b.Turn,
+                reviewId="review1",review=new{status="inProgress"}}}));
+            ProcessEvent(Packet(new{method="item/started",@params=new{threadId=c.Id,turnId=c.Turn,
+                item=new{id="job",type="sleep",durationMs=5000}}}));
+            ProcessEvent(Packet(new{method="item/mcpToolCall/progress",@params=new{threadId=a.Id,turnId=a.Turn,
+                itemId="job",message=L.T("渲染中 · 第 8 帧，共 12 帧","Rendering frame 8 of 12")}}));
+            ProcessEvent(Packet(new{method="item/tool/requestUserInput",id=55,@params=new{threadId=d.Id,turnId=d.Turn,itemId="query"}}));
+            ProcessEvent(Packet(new{method="turn/completed",@params=new{threadId=e.Id,turn=new{id=e.Turn,status="failed"}}}));
+            ProcessEvent(Packet(new{method="turn/completed",@params=new{threadId=f.Id,turn=new{id=f.Turn,status="completed"}}}));
+            Repaint();
+        }
+        internal void RenderTaskSignals(string path)
+        {
+            SetupTaskSignals();
+            const int w=1490,h=808;
+            Layout(w,h);Layout(w,h);
+            var bitmap=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+            bitmap.Render(Root);
+            var area=Ui<DockPanel>("ConversationPane");
+            var origin=area.TranslatePoint(new Point(),Root);
+            int height=(int)Ui<Border>("Body").TranslatePoint(new Point(),area).Y;
+            var crop=new Int32Rect((int)origin.X,(int)origin.Y,(int)area.ActualWidth,height);
+            var encoder=new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(new CroppedBitmap(bitmap,crop)));
+            using(var file=File.Open(path,FileMode.CreateNew,FileAccess.Write))encoder.Save(file);
+        }
+
+        private void CheckTaskSignals()
+        {
+            SetupTaskSignals();
+            var a=tabs[0];var b=tabs[1];var c=tabs[2];var d=tabs[3];
+            Check(tabs.Select(StateFor).SequenceEqual(new[]{"busy","review","waiting","wait","failed","done"}),
+                "six distinct states, only a human request raises a placard");
+            Check(NeedsUser(d)&&!NeedsUser(b)&&!NeedsUser(c)&&b.Notice==""&&active==a,
+                "auto-review is silent and never requests permission from the user");
+            var text=SignalText(a);
+            Check(text.Contains("12")&&ProgressSummary(a)==text&&Txt("Context").Text.Contains(text),"live progress in header and activity");
+            Action<Chat,string,string,string> update=(t,turn,key,value)=>
+                ProcessEvent(Packet(new{method="item/mcpToolCall/progress",@params=new{threadId=t.Id,turnId=turn,itemId=key,message=value}}));
+            update(a,"earlier","job","wrong turn");update(a,a.Turn,"unknown","wrong item");
+            update(c,c.Turn,"job","other thread");
+            update(a,a.Turn,"job","::browser-complete{title=\"hidden\"}");
+            Check(SignalText(a)==text&&c.Signals.Progress=="","ignore foreign, hidden and stale signals");
+            ProcessEvent(Packet(new{method="item/started",@params=new{threadId=a.Id,turnId=a.Turn,
+                item=new{id="second",type="mcpToolCall",tool="export",status="inProgress"}}}));
+            update(a,a.Turn,"second","working");
+            Check(ProgressSummary(a)=="working","latest overlapping tool wins");
+            ProcessEvent(Packet(new{method="item/completed",@params=new{threadId=a.Id,turnId=a.Turn,
+                item=new{id="second",type="mcpToolCall",tool="export",status="completed"}}}));
+            update(a,a.Turn,"second","stale");
+            Check(ProgressSummary(a)==text,"restore progress of remaining active tool");
+            Action<string,string> review=(key,stage)=>ProcessEvent(Packet(new{method="item/autoApprovalReview/"+stage,
+                @params=new{threadId=b.Id,turnId=b.Turn,reviewId=key,review=new{status=stage=="started"?"inProgress":"approved"}}}));
+            review("review2","started");review("review1","completed");
+            Check(StateFor(b)=="review","multiple reviews have separate lifetimes");
+            review("review2","completed");review("review2","started");
+            Check(StateFor(b)=="busy","completed review cannot reopen");
+            ProcessEvent(Packet(new{method="item/completed",@params=new{threadId=c.Id,turnId=c.Turn,item=new{id="job",type="sleep"}}}));
+            Check(StateFor(c)=="busy","explicit sleep ends without a timer");
+            ProcessEvent(Packet(new{method="serverRequest/resolved",@params=new{threadId=d.Id,requestId=55}}));
+            Check(StateFor(d)=="busy"&&!NeedsUser(d),"resolved prompt no longer raises a placard");
+            Action<string,string,int> goal=(id,objective,time)=>ProcessEvent(Packet(new{method="thread/goal/updated",
+                @params=new{threadId=a.Id,turnId=a.Turn,goal=new{threadId=id,status="active",objective=objective,updatedAt=time}}}));
+            goal(a.Id,"Keep copper lights",10);goal(b.Id,"Wrong owner",12);goal(a.Id,"Old objective",6);
+            Check(Elements<TextBlock>(ProgressDetails(a)).Any(x=>x.Text.Contains("Keep copper lights"))&&notes.Count==0,
+                "goal is read-only, with owner and timestamp checks");
+            ProcessEvent(Packet(new{method="thread/goal/cleared",@params=new{threadId=a.Id}}));
+            Check(a.Signals.Objective=="","clear read-only goal");
+            var retired=a.Turn;
+            ProcessEvent(Packet(new{method="turn/completed",@params=new{threadId=a.Id,turn=new{id=retired,status="interrupted"}}}));
+            update(a,retired,"job","late");
+            Check(a.Signals.Progress==""&&!a.Completed&&StateFor(a)=="idle","interruption clears task progress");
+            a.Live=true;
+            ProcessEvent(Packet(new{method="turn/completed",@params=new{threadId=a.Id,turn=new{id=retired,status="completed"}}}));
+            Check(a.Live&&!a.Completed,"retired completion cannot end next turn while waiting for its id");
+            Console.WriteLine("PASS six simultaneous offices, progress, sleep, reviews, prompts, failures, late events and read-only goals.");
+        }
+
         internal void CheckProgress()
         {
+            new Studio(true).CheckTaskSignals();
             SetupProgressFixture();
             var work=tabs[2];var first=tabs[0];var draft=tabs[4];
             Layout(900,620);

@@ -1,8 +1,25 @@
-# DeskRewind Studio 0.5.0 · 使用指南
+# DeskRewind Studio 0.6.2 · 使用指南
 
 **切换对话，思路不断。** Studio 把已载入的本机 Codex 对话留在单独的工位里。每个工位有自己的阅读位置和输入框。首次打开历史时仍然需要读取。
 
 [English guide](#english-guide)
+
+## 一眼认出对话在哪儿
+
+「项目」下方和「最近」都能看到按时间排好的对话。**彩色竖条**是本机 Codex 工位，**蓝色云朵 ↗** 是 ChatGPT 网页入口。哪怕标题一模一样，点云朵也会按对话编号去找原文。浏览器请登录同一账号。留在桌上的草稿、工位与阅读位置都不动。
+
+- **第一次关联**　先在 Windows 官方桌面端查看最近列表。点左下角「云端」→「用两条对话链接关联账号…」，从同一账号的 ChatGPT 网页地址栏复制两条仍在最近一页的私人对话地址，每行一条。选你自己的对话，请勿选共享项目，也不需要生成分享链接。已关联可略过。
+- **刚开的对话怎么还没来？**　留意左下角的缓存时间。Studio 切回来会检查，使用中约每 30 秒、退到后台约每两分钟再看一遍。超过半小时会标「旧缓存」。官方桌面端何时把新列表写到这台电脑上，没有固定间隔。可先去桌面端查看最近列表，再点「云端」→「刷新本机和云端目录」。
+- **需要重新核对时**　先确认账号和工作区，再用两条最近的私人链接重新关联。换号、缓存清空、原先核对过的对话只剩一条或全部翻出首页时，云端标题可能暂时隐去。点「隐藏云端并解除关联」可随时关掉这一项，不会删掉原对话。
+- **只看最近一页**　Studio 只读电脑里已缓存的目录，不主动请求云端历史。按标题搜索也只涵盖这一页的云端条目。Windows 加密保存账号和对话编号的摘要以及缓存时间，标题只留在内存里。共享电脑上，请分别使用自己的 Windows 账户。
+
+## 从哪儿接着做
+
+- **刚才读到哪儿了？** 切回最近看过的长对话时，Studio 会尽量先铺开手边那一段，再往前找原来那一行。你一动滚轮，它就把位置留给你。更早的内容可点「加载上文」。历史图片点开再读，工具细节收在工作记录里。
+- **哪张桌子在等我？** 小盾牌表示系统正在审核，问号才是有事等你答复。红叉表示这一轮没做完，绿勾表示这一轮结束。点提醒回到原工位。项目推进了多少、哪一笔值得收入成就墙，仍由你定。
+- **刚才那条发出去了吗？** 如果断线时没收到回执，先在原工位点「重新读取」。核对之前，该工位的队列会停下来。若排队时选的模型或思考强度已经不可用，先保存输入框里的草稿，腾出输入框，再点队列中的「编辑」。
+- **想请 Skydive 搭把手？** 左上角，紧挨着 Dot。点它会请求 Windows 打开官方应用。首次设置和授权都在那边完成。当前对话、文件和目录不会随你带过去。
+- **项目太多？** 点项目列表刷新键旁的「⊟」一次收起所有项目。标题边上仍能看到星标和待处理数量。
 
 ## 随时换一种语言
 
@@ -11,8 +28,8 @@
 ## 下载与启动
 
 1. 准备好 Windows 10 或 11、.NET Framework 4.8 和已登录的 Codex。工作台优先使用官方桌面版自带的 Codex 引擎，也支持独立安装的 Codex CLI。
-2. 本版免安装包名为 **DeskRewind-Studio-0.5.0-windows.zip**。名称含 source 的压缩包供开发者使用。当前预览版未签名，请核对下载来源和 SHA-256。无法确认来源时先不要运行。
-3. 完整解压到自己的文件夹，双击 **DeskRewind-Studio.exe**。左上角应显示 **v0.5.0**。不需要运行安装脚本或注册计划任务。
+2. 本版免安装包名为 **DeskRewind-Studio-0.6.2-windows.zip**。名称含 source 的压缩包供开发者使用。当前预览版未签名，请核对下载来源和 SHA-256。无法确认来源时先不要运行。
+3. 完整解压到自己的文件夹，双击 **DeskRewind-Studio.exe**。左上角应显示 **v0.6.2**。不需要运行安装脚本或注册计划任务。
 4. 在「最近」点开两条对话。在第一条里向上滚动并写半句话，再按 Ctrl + 2 和 Ctrl + 1。可以先这样体验切换，全程无需发消息。
 
 ## 更新或移除
@@ -50,7 +67,7 @@ Studio 一次只运行一个实例。升级前先等任务结束、检查队列�
 
 ## 退出前找回草稿和任务
 
-关闭窗口时，如果还有任务、待处理请求、排队消息、草稿或正在粘贴的图片，DR 会列出受影响的工位。编号、颜色与顶部标签对应。每行显示对话标题和项目，鼠标停在行上可查看完整名称。空格、换行、仅填写的新对话标题或只附上的图片也会标明。
+关闭窗口时，如果还有任务、待处理请求、排队消息、草稿或正在添加的附件，DR 会列出受影响的工位。编号、颜色与顶部标签对应。每行显示对话标题和项目，鼠标停在行上可查看完整名称。空格、换行、仅填写的新对话标题或只附上的文件也会标明。
 
 - 点击某一行的「查看」会取消退出，切回对应对话。不会发送、停止或批准任务。
 - 点「返回工作台」、按 Esc 或关闭提示框，留在原对话。弹窗打开时，正在执行的任务和队列照常推进，列表自动更新。
@@ -68,18 +85,21 @@ Studio 一次只运行一个实例。升级前先等任务结束、检查队列�
 
 点左下角额度框下面的「兼容检查」可看最近报告，右边的刷新按钮可以随时复查。检查完成后颜色会自动更新，工作时不会弹窗。报告也保存在 `%LOCALAPPDATA%\DeskRewind\Compatibility\report.txt`。
 
-- 绿色表示本机引擎通过了所列检查。公开 CLI 版本可能更高，桌面内置引擎有自己的发布节奏。
-- 黄色表示有接口差异、本机引擎有更新、官方有新公告或本次联网检查不完整。点进去区分原因。
-- 红色表示本机引擎、接口或隔离连接需要核对。请保存草稿，先复查报告中提到的功能。
-- 只比较 DR 使用的接口、字段及部分必填参数，实际连接测试使用临时空白目录。公开协议不含全部实验功能。账号权限、模型可用性和浏览器登录状态需要另行验证。检查不会自动安装或回退版本。
+- **绿色 · 兼容正常**　本机检查通过，所查公开接口也未发现差异。即使 Codex CLI 先行发布了新版，也可以照常工作。版本号和公告留在报告里。
+- **黄色 · 需要复核**　公开版接口有变化。升级 Codex 前，先点开报告看看牵涉哪些功能。
+- **红色 · 兼容异常**　本机缺少所需接口，或实际连接、索引、项目列表等测试未通过。请先暂停受影响的操作，按报告复查。
+- **灰色**　还没有完整的当次结果。上次报告已过期或检查未完成时，点右侧刷新按钮即可复查。
+- 本机检查会在临时目录中建两个共用文件夹的测试项目，核对项目归属，不发送消息。另查正式版和预览版的部分接口及字段。预览版的变化只写入报告，不会单独改变指示灯。公开协议不含全部实验功能。账号权限、模型可用性和浏览器登录状态需要另行验证。检查不会自动安装或回退版本。
 
 启用每日检查后，当前用户登录 Windows 约一分钟后由任务计划程序运行。每天 09:00 另有一次补查，适用于长期开机。当天成功且版本未变化时沿用结果。断网时隔半小时重试，最多两次。任务不唤醒电脑或打开主窗口。可在 Windows 任务计划程序中找到以 DeskRewind-Compatibility- 开头的任务并停用。仅复制程序不会自动注册任务。
 
 ## 直接开始对话
 
-点 **新建对话** 或空工位，光标直接进入输入框。首次确认发送前不会创建目录。
+点 **新建对话** 或空工位，就能动笔。想好这段话该放在哪儿，再点输入框上方的 **项目**。初始值是「独立对话」。选好项目后，旁边会列出工作目录。项目有几个目录，就从中挑一个。首次发送前随时可以改选，标题、正文和附件都会留在原处。
 
-- **标题** 可留空。输入标题后，Studio 用它作为本地短名和新文件夹名。留空时取首条消息开头，纯图片用「图片对话」。文件夹名会缩短并替换 Windows 不允许的字符，重名时加 (2)、(3) 等编号。敏感内容建议先填一个中性标题。发送后改本地短名不会移动或重命名文件夹。
+- 列表里找不到想要的项目，先看看「更多 Codex 项目」，也可以点「刷新项目列表」。遇到同名项目，按路径和编号区分。只选工作目录不会把对话加入项目。
+
+- **标题** 可留空。输入标题后，Studio 用它作为本地短名和新文件夹名。留空时取首条消息开头，只发图片用「图片对话」，只发文件或混合附件用「文件对话」。文件夹名会缩短并替换 Windows 不允许的字符，重名时加 (2)、(3) 等编号。敏感内容建议先填一个中性标题。发送后改本地短名不会移动或重命名文件夹。
 - **新建到** 显示上级目录，初始位置是 `%LOCALAPPDATA%\DeskRewind\Chats`。点路径更换这一次的位置，再点「设为默认」供以后使用。能保存账号偏好时，重启后仍会使用该目录。每个草稿记住自己的选择。若选择同步目录，请留意文件名和内容的同步范围。
 - **用已有目录** 或 Ctrl + O 让当前草稿直接使用已有目录。项目旁的 ＋ 也优先直接使用项目目录。上述两种方式不会再建一层同名文件夹。
 - 确认发送后，标题旁的按钮变为 **打开文件夹**。工作目录只指定起点，权限和审批继续由本机 Codex 管理。
@@ -90,19 +110,27 @@ Studio 一次只运行一个实例。升级前先等任务结束、检查队列�
 
 如果当前任务收到浏览器服务不可用的错误，Chrome 按钮会显示黄色感叹号提示。这个错误发生在浏览器连接阶段，无法据此判断网站是否登录。提示仅供当前工位参考，下一轮开始时会清除。
 
-若插件连不上，空闲工位可用同一菜单[在官方打开](https://learn.chatgpt.com/docs/reference/commands)。已有对话按 ID 打开，新草稿会另建官方对话。已选的工作目录可随链接传递，请在官方窗口核对项目，尤其是多个项目共用目录时。选「复制」会替换系统剪贴板，请在官方输入框粘贴并核对 @Chrome、目录和文字。图片、队列、模型和本地标题不会一起转移。两边请勿同时发送。官方任务结束后回本页点「重新读取」。
+若插件连不上，空闲工位可用同一菜单[在官方打开](https://learn.chatgpt.com/docs/reference/commands)。已有对话按 ID 打开，新草稿会另建官方对话。已选的工作目录可随链接传递，请在官方窗口核对项目，尤其是多个项目共用目录时。选「复制」会替换系统剪贴板，请在官方输入框粘贴并核对 @Chrome、目录和文字。附件、队列、模型和本地标题不会一起转移。两边请勿同时发送。官方任务结束后回本页点「重新读取」。
 
 ## 两个发送按钮
 
 | 操作 | 正在执行时 | 空闲时 |
 | --- | --- | --- |
-| **发送** · Ctrl + Enter | 把文字或图片立即补充到本工位正在执行的任务，沿用本轮模型与强度。 | 发送新一轮。 |
+| **发送** · Ctrl + Enter | 把文字或附件立即补充到本工位正在执行的任务，沿用本轮模型与强度。 | 发送新一轮。 |
 | **排队** · Ctrl + Shift + Enter | 将问题放入左侧浅灰按钮对应的等待列表，记住所选的下一轮模型和强度。 | 没有等待项时为灰色。 |
 
 - 想改变当前任务的方向，用右下角「发送」。已完成的操作不会被撤销。若任务刚结束，补充未获确认，先核对记录再决定是否重发。
 - 每个工位单独排队。上一轮成功后依次自动发送，切换到别的工位后仍会发送并使用额度。队列条可查看、暂停、继续或移除未发送的问题。停止、失败、断线和需要处理的请求会暂停相应队列。退出前检查所有工位，未发队列和草稿只存于本次运行。
 - 「停止」和「处理请求」在对话标题右侧。回车换行。
-- **Ctrl + V** 在输入框粘贴截图或单张本机 PNG、JPEG、WebP 图片文件，点击附件上的 × 可移除。一次一张。粘贴本身不会发送。截图限 12 MiB、1200 万像素、单边 8192 像素。截图存为临时 PNG，通常在移除、任务结束或正常退出时清理。异常退出可能留下临时文件。
+
+## 把文件带进对话
+
+在资源管理器中选好文件，拖进右侧对话区即可。也可以按 **Ctrl + C**，回到输入框按 **Ctrl + V**，或点 **＋ 文件** 多选。可以分几次添加，文字和附件都留在当前工位，等你按发送或排队。
+
+- 附件排在输入框上方。悬停看完整路径，点 **×** 只移除这一项。同一路径只保留一份，不同目录的同名文件可同时添加。
+- PNG、JPEG、WebP 会作为图片发送。PDF、表格、设计源文件、音视频等以本机路径引用，路径会出现在消息里。Codex 能否读取取决于本机权限及可用工具。请先把邮件、网页等来源的附件保存为本机文件，文件夹和网络路径不支持。
+- 排队时保留文件路径。任务结束前请把原件留在原处。发送前若有文件找不到，草稿会保留，排队消息会暂停。恢复原路径后可继续队列。
+- 直接粘贴的截图会暂存为 PNG，每张限 12 MiB、1200 万像素、单边 8192 像素。移除、任务结束或正常退出时清理临时截图，异常退出可能有残留。DR 不会移走或删除选中的原件。
 
 ## 用 @ 引用
 
@@ -112,9 +140,9 @@ Studio 一次只运行一个实例。升级前先等任务结束、检查队列�
 
 ## 项目与工位
 
-- 左侧「项目」展示本机可识别的 Codex 项目。点文件夹展开，点对话切换，点右边的 ＋ 在这个项目开新对话。多个工作目录会先让你选一个。每组先显示五条，点「展开全部」查看其余对话，点「收起」恢复五条。项目名旁的数字是已加载总数。点「最近」按时间浏览，搜索在本机标题中进行，清空后返回原视图。
+- 左侧「项目」先列 Codex 项目，再列按目录归在一起的对话，最后是最近对话。点文件夹展开，点对话切换，点右边的 ＋ 在这个项目开新对话。多个工作目录会先让你选一个。每组先显示五条，点「展开全部」查看其余对话，点「收起」恢复五条。项目名旁的数字是已加载总数。点「最近」按时间浏览，搜索涵盖本机对话和已关联的云端首页标题，清空后返回原视图。
 - 没有项目归属的对话，如果工作文件夹是 new-chat 等默认名称，或直接位于日期目录（如 2026-12-19）下，侧栏会直接显示对话标题。已识别的项目、手动归属和项目根目录仍优先。点一次标题即可打开。点独立工位上方的色带，可在侧栏定位它。Ctrl + O 依旧打开原工作文件夹。
-- 在已登记项目旁点 ＋ 新建，首次发送前会核对桌面项目编号、后台对应编号和所选目录。核对通过后将项目编号随新对话交给 Codex。编号含糊、项目已变动或目录不一致时会保留草稿。此时先刷新左侧项目，必要时在官方新建后从这里接续。
+- 无论从项目旁的 ＋ 新建，还是在输入框上方选项目，首次发送前都会核对项目名称、编号和工作目录。核对通过后将项目编号随新对话交给 Codex。编号含糊、项目已变动或目录不一致时会保留草稿。此时先刷新左侧项目，必要时在官方新建后从这里接续。
 - 「按目录显示」和「本机分组」仅影响显示。已有对话按原对话编号接续，不给旧对话补写项目。若项目或目录在排队后改变，队列会暂停，请撤回消息并检查目标。
 - 在官方改动项目后，点左侧刷新重新读取项目资料，回到原对话点「重新读取」核对最新消息。两端可同时打开，避免同时向同一条对话发送。
 - 选中对话后，点标题旁的 **打开文件夹**，或按 **Ctrl + O** 打开当前工作目录。悬停看路径。支持 Windows 盘符目录。失效路径不会自动创建文件夹。
@@ -135,7 +163,7 @@ Studio 一次只运行一个实例。升级前先等任务结束、检查队列�
 2. 等待左下角显示登录类型。点这里可看本机服务报告的配置、技能与 MCP 数量。未发现登录时，先在官方 CLI 登录再重启。程序中不用粘贴任何密钥。
 3. 从左侧选对话。「最近」首批列出 40 条本机 Codex 历史，可以搜索或加载更多。选中的对话自动出现在上方，编号、颜色与像素座位一一对应。
 4. 再选另一条对话，试着来回切换。拖动滚动条读到中间，原先看到的位置会随对话保留。长对话先取最近五轮，点「加载上文」继续。想看最新消息，点右上方「•••」→「回到最新消息」。
-5. 创建新任务时点「新建对话」，按需填写标题或更换目录。写入消息，可用「＋ 图片」附一张本机图片。
+5. 创建新任务时点「新建对话」，按需填写标题或更换目录。写入消息，可用「＋ 文件」添加本机文件。
 6. 查看输入区下方的模型名和左侧思考强度。默认沿用本机配置中受支持的档位，其他模型初次选择时使用其推荐强度。若出现橙色的「请选择模型」，请点它选择清单中的可用模型。调整不会改写官方全局配置。
 7. 点发送。首次发送时请核对目录、模型与任务名。发送会使用你的 Codex 额度和本机权限，可能执行命令或修改文件。
 
@@ -157,13 +185,33 @@ Studio 一次只运行一个实例。升级前先等任务结束、检查队列�
 
 ## 这版的范围
 
-- 本机 Codex 对话通过官方 App Server 读取。普通 ChatGPT 的历史、官方窗口的实时控制、官方系统通知跳转、桌面专属工具和所有插件的完整兼容尚未接入。Studio 的提醒在自己的工作台内显示，只跟踪由它处理的任务。
+- 本机 Codex 对话通过官方 App Server 读取。ChatGPT 云端只显示最近一页标题，正文在浏览器中查看。官方窗口的实时控制、官方系统通知跳转、桌面专属工具和所有插件的完整兼容尚未接入。Studio 的提醒在自己的工作台内显示，只跟踪由它处理的任务。
 - 适合文字、基础 Markdown、代码和本机图片。长消息超过 64,000 字符的部分暂不展示，历史附件可能只显示「附图」。工具操作会合并为摘要。官方原记录不变。
 - 阅读位置依赖稳定的消息编号。重启后会按需载入至多六页寻找原位置，超出时手动加载上文。官方窗口里的阅读进度不受影响。
 - 可识别登录邮箱时，Windows 当前用户加密保存工位、短名、颜色、工具外观、项目显示偏好和阅读位置，位于 `%LOCALAPPDATA%\DeskRewind\Studio`。Studio 不另存聊天正文或草稿。退出会断开本次服务，执行中的工作可能中止。删除程序不会删除官方记录。
 - 本项目为独立开源客户端，目前使用实验性接口。暂不建议卸载官方应用或 CLI。
 
 ## English guide
+
+### Two ways to pick up a conversation
+
+In **Projects**, scroll past the folders to **Recents**, or switch to **Recent**. A colored bar takes you to a local Codex desk. A blue cloud and arrow open that exact chat in your default browser. Use the same ChatGPT account there. Even if two chats have the same title, your open tabs, drafts and reading positions stay put.
+
+**To link a desktop account**, open Recents in the Windows desktop app, then choose **Cloud → Link with two private chat URLs…** in Studio. In your browser, open two of your own recent chats from that first page and copy their address bar URLs, one per line. Skip shared project chats. There’s no need to create a share link. Skip this step if you're already linked.
+
+**Missing a new chat?** Check the cache time under the usage meter. Studio checks when you return, about every 30 seconds while active and every two minutes in the background. The time shows when the official desktop app cached the list. After 30 minutes it reads **Older cache**. Visit Recents there, then choose **Cloud → Refresh both lists**. Studio can’t force a fresh download.
+
+**Check account** means Studio needs more evidence before showing titles. Confirm the account and workspace. If fewer than two of the originally confirmed chats remain on the latest page, link again using two newer chats. Choose **Hide cloud chats and unlink** to turn this off. Your original chats stay in place.
+
+Only the most recent cached page is available for cloud title search. Studio keeps cloud titles in memory. Windows protects saved account and chat ID fingerprints and the cache timestamp under your user profile. Use separate Windows accounts on a shared PC.
+
+### Find your way around
+
+- **Back to your place.** Studio can show a recent excerpt while it checks the conversation. Scroll to take over. Select **Earlier** for older turns, or click a picture or work log to load details.
+- **A desk needs you.** A shield means a review is under way. A question mark means it's your turn to respond. Select the alert to go straight to that desk. A green check marks one finished turn. You decide what belongs on the achievement wall.
+- **Lost the connection mid-send?** Select **Reload** in that chat and check the history before sending again. The queue waits if delivery is uncertain. If a model or effort setting is no longer available, save any draft, clear the composer and select **Edit** on the paused message.
+- **Skydive** sits next to **Dot**. It opens the official app through Windows. Finish setup there. Studio leaves your conversation, attachments and folder behind.
+- **Tidy the sidebar.** Select **⊟** next to Refresh to collapse all projects. Stars and pending counts stay visible.
 
 ### Get started
 
@@ -182,7 +230,7 @@ Open a chat from **Recent**. Scroll up, start a sentence, then open another chat
 
 ### Send now or come back to it
 
-**Enter** adds a line. **Ctrl + V** pastes a screenshot. Choose a model and use the **Effort** dial to see the levels that model supports. The Send button matches the dial. Check the tab, folder, account and permissions before sending. A request can spend quota, run commands or change files.
+**Enter** adds a line. **Ctrl + V** pastes files or a screenshot. Choose a model and use the **Effort** dial to see the levels that model supports. The Send button matches the dial. Check the tab, folder, account and permissions before sending. A request can spend quota, run commands or change files.
 
 | What you want to do | Button | Keyboard |
 | --- | --- | --- |
@@ -190,7 +238,26 @@ Open a chat from **Recent**. Scroll up, start a sentence, then open another chat
 | Change course while it’s running | Steer | Ctrl + Enter |
 | Give Codex a follow-up after the task succeeds | Queue | Ctrl + Shift + Enter |
 
-Changing effort during a task affects the next turn. The current turn keeps its original setting. In-app alerts take you back to the chat that needs attention. Some browser tools depend on the official host. Studio cannot redirect official desktop notifications or open ordinary ChatGPT history.
+Changing effort during a task affects the next turn. The current turn keeps its original setting. In-app alerts take you back to the chat that needs attention. Some browser tools depend on the official host. Official desktop notifications still belong to the desktop app. Continue cloud chats in your browser.
+
+### Attach files to a chat
+
+Drop one or more files anywhere in the conversation pane. You can also copy them in File Explorer and press **Ctrl + V** in the message box, or choose **+ Files**. Hover over a file for its full path. Click **×** to remove it from the draft.
+
+PNG, JPEG and WebP files go to Codex as images. Other files appear in the message as local paths, so Codex needs permission and the right tools to read them. Save web or email attachments to a local drive first. Folders and network paths are skipped.
+
+You can send files now, steer a running task or queue them. Leave the originals in place until the task finishes. If a file disappears before delivery, Studio keeps the draft or pauses the queue. Removing an attachment leaves the original file intact.
+
+### Check Codex compatibility
+
+Select **Codex** below the usage meter to read the report. The refresh button runs a new check.
+
+- **Compatible** (green) means the local tests passed and the public API checks found no gaps. You can keep working even if the report lists a newer Codex CLI.
+- **Review needed** (amber) means the published API has changed. Check which features are affected before upgrading Codex.
+- **Compatibility issue** (red) means a local API requirement or connection test failed. Pause the affected task and review the report.
+- A gray light means a current result is pending or incomplete. Use Refresh to retry.
+
+The local check uses two test projects that share a folder in a disposable profile. Changes in CLI previews appear in the report without affecting the light. Checks use no personal chats. They don't test your account, send messages or install updates.
 
 ### Before you quit or upgrade
 

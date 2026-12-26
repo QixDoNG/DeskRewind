@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace DeskRewind
 {
@@ -146,8 +149,92 @@ namespace DeskRewind
             Require(!FileReferences.CanOpen("test.exe") && !FileReferences.CanOpen("test.lnk"), "active file types");
         }
 
+        private static Map Packet(object obj)
+        {
+            var json=new JavaScriptSerializer();
+            return json.Deserialize<Map>(json.Serialize(obj));
+        }
+        private static IEnumerable<Button> Buttons(DependencyObject root)
+        {
+            if(root is Button)yield return (Button)root;
+            for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)
+                foreach(var b in Buttons(VisualTreeHelper.GetChild(root,i)))yield return b;
+        }
+        private static void CheckHistory()
+        {
+            var data=Packet(new{data=new[]{new{id="turn",status="completed",itemsView="summary",items=new object[]{
+                new{id="question",type="userMessage",content=new object[]{new{type="text",text="Image prompt"},
+                    new{type="image",imageRef=new{itemId="question",turnId="turn",index=1,width=320,height=200,sourceKey="sample:0"}}}},
+                new{id="reply",type="agentMessage",phase="final_answer",text="A clear result"}}}}});
+            int loads=0,details=0;
+            var reader=new HistoryReader("thread",delegate(string method,object payload){
+                var args=(Map)payload;
+                Require(args.S("threadId")=="thread","history crossed a conversation");
+                if(method=="thread/turns/list"){
+                    Require(args.S("itemsView")=="summary"&&object.Equals(args.Get("deferImages"),true),"expected deferred history");
+                    return Task.FromResult(data);
+                }
+                Require(args.S("turnId")=="turn","history crossed a turn");
+                if(method=="thread/items/list"){
+                    details++;
+                    return Task.FromResult(Packet(new{data=new[]{new{turnId="turn",item=new{id="step",type="agentMessage",phase="commentary",text="Checking a reference"}}}}));
+                }
+                Require(method=="thread/images/read"&&args.S("index")=="1"&&args.S("itemId")=="question"&&args.S("sourceKey")=="sample:0",
+                    "query must use the stored reference");
+                loads++;
+                return Task.FromResult(new Map{{"url","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}});
+            });
+            var packet=reader.Read(null).GetAwaiter().GetResult();
+            var view=new Transcript{History=reader};
+            view.PrependTurns(packet.Turns,packet);
+            for(int i=0;i<9;i++)view.Append("row"+i,"user","Extra "+i);
+            view.Restore("v1|13|question");
+            Layout(view,695,480);
+            Require(loads==0&&details==0&&view.ContainsKey("reply")&&view.ContainsKey("work|turn|0"),"history loaded hidden data");
+            CheckPosition(view,"Image prompt\n"+L.T("[ 附图 ]","[ Image ]"),-13);
+            var preview=Buttons(view).First(b=>b.ToolTip!=null&&b.ToolTip.ToString()==L.T("点击查看原图","Load image"));
+            double height=preview.ActualHeight;
+            view.Dispatcher.Invoke(DispatcherPriority.Normal,new Action(()=>ClickAndWait(preview,false)));Layout(view,695,480);
+            Require(loads==1&&preview.Content is Image&&preview.ActualHeight==height,"deferred image changed row size or failed");
+            CheckPosition(view,"Image prompt\n"+L.T("[ 附图 ]","[ Image ]"),-13);
+            var fold=Buttons(view).First(b=>System.Windows.Automation.AutomationProperties.GetName(b).Contains(L.T("工作过程","Work log")));
+            fold.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Layout(view,695,480);
+            Require(details==1&&view.ContainsKey("step")&&view.ContainsKey("reply"),"load activity on expansion only");
+            int tries=0;
+            var legacy=new HistoryReader("legacy",delegate(string method,object payload){
+                ++tries;
+                if(((Map)payload).S("itemsView")=="summary")throw new RpcFault(-32602);
+                return Task.FromResult(Packet(new{data=new[]{new{id="old",itemsView="full",status="completed",items=new[]{new{id="old-answer",type="agentMessage",text="Fallback"}}}}}));
+            });
+            Require(legacy.Read(null).GetAwaiter().GetResult().Turns.Single().Items.Single().Item3=="Fallback"&&
+                legacy.Read("cursor").GetAwaiter().GetResult().Turns.Count==1&&tries==3,"legacy fallback should retain full page mode");
+        }
+        private static void CheckNavigation()
+        {
+            foreach(int age in new[]{1,5,30}){
+                var v=new Transcript();
+                string anchor="v1|9|prompt-"+age;
+                v.Restore(anchor);
+                for(int i=1;i<=age;i++)v.Prepend(new List<Tuple<string,string,string>>{
+                    Tuple.Create("prompt-"+i,"user","Read here "+i),Tuple.Create("answer-"+i,"assistant",String.Join("\n",Enumerable.Repeat("A longer answer.",32)))});
+                Layout(v,710,390);
+                CheckPosition(v,"Read here "+age,-9);
+                var preview=v.Excerpt().Preview();
+                Layout(preview,710,390);
+                CheckPosition(preview,"Read here "+age,-9);
+                v.Restore("v1|18|further");Layout(v,710,390);
+                var wheel=new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice,1,120);
+                wheel.RoutedEvent=System.Windows.Input.Mouse.PreviewMouseWheelEvent;v.RaiseEvent(wheel);
+                string after=v.Anchor();
+                v.Prepend(new List<Tuple<string,string,string>>{Tuple.Create("further","user","Late page")});
+                Layout(v,710,390);
+                Require(v.Anchor()==after&&Transcript.AnchorKey(after)!="further","late page moved the reader");
+            }
+        }
         internal static void Run()
         {
+            CheckHistory();CheckNavigation();
+            Console.WriteLine("PASS deferred image identity, work details, legacy fallback, excerpts and scroll cancellation at 1, 5 and 30 turns.");
             string sample = Path.Combine(Path.GetTempPath(), "DeskRewind 手记 (2) " + Guid.NewGuid().ToString("N") + ".pdf");
             using (File.Create(sample)) {}
             try { CheckDocument(sample); }

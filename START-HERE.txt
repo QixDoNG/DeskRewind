@@ -1,4 +1,4 @@
-DeskRewind Studio 0.5.0    /    Windows preview
+DeskRewind Studio 0.6.2    /    Windows preview
 切换对话，思路不断。    Switch chats without losing your train of thought.
 
 中文  ·  不妨先写半句话
@@ -12,7 +12,19 @@ DeskRewind Studio 0.5.0    /    Windows preview
    还有没写完的那半句话，是不是都在原处？试这一趟，无须发送消息。
    如果原来的对话在别的工位，请按相应的编号。首次载入可能需要一点时间。
 
+彩色竖条是本机对话，云朵 ↗ 在浏览器里打开原对话，不占工位。
+点左下角「云端」查看缓存时间、关联账号或关闭。首次关联请参阅 STUDIO.md。
+云端只列出官方桌面端缓存的最近一页，浏览器请登录同一账号。
+
+左上角的 Skydive 通往官方应用，草稿和附件留在这里。
+办公室里，盾牌表示系统正在审核，问号才是等你答复。点提醒就能回到那张桌子。
+断线后若送达情况不明，请在原工位点「重新读取」，核对后再决定是否重发。
+
+新建对话时，点输入框上方「项目」旁的「独立对话」，选好归处再发送。
+也可以点项目名右侧的 ＋ 直接开聊。首次发送前改选项目，写好的话和附件都还在。
+
 手边常用的几个键
+· 把文件拖进对话，或在资源管理器复制后到输入框按 Ctrl + V。点「＋ 文件」也可多选。
 · Enter 换行。写好了，按 Ctrl + Enter 发送。
 · 任务还在进行时，Ctrl + Enter 当场补充，Ctrl + Shift + Enter 排队。
 · Ctrl + 1 至 6 切换工位，Ctrl + K 搜对话，Ctrl + G 看项目总览。
@@ -39,6 +51,20 @@ English  ·  Try switching before sending a message
    leave them unsent, and select another conversation.
 4. Press Ctrl + 1 to return to the first tab, or use its displayed number.
    Check your reading position and draft. First-time history reads can take time.
+
+Colored bars mark local chats. Clouds open the original chat in your browser.
+Click Cloud to link, refresh or unlink. Sign in to the same account in your
+browser. Studio can only list the latest page cached by the desktop app.
+
+Skydive opens the official app. Your drafts and attachments stay in Studio.
+A shield means a review is in progress. A question mark calls for your reply.
+If a send loses its connection, select Reload and check before sending again.
+
+To start a chat in a project, click + next to its name, or choose a project
+above the message box. You can change your mind until you send the first message.
+
+Drop files into a chat, paste them from File Explorer with Ctrl + V or choose + Files.
+Keep the originals in place until the task finishes.
 
 Ctrl + 1–6      Switch tabs       Ctrl + G       Project overview
 Ctrl + K        Search            Ctrl + Enter   Send or steer a running task

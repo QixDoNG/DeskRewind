@@ -38,8 +38,11 @@ namespace DeskRewind
         private string StateFor(Chat t)
         {
             if(t==null)return "idle";
-            if(t.Prompts.Count>0||t.Notice==L.T("等你回复","Needs reply")||t.Unknown||t.Notice==L.T("需要检查","Check task")||
-                t.Detail==L.T("本轮失败","Failed")||t.QueuePaused&&t.HasQueue&&!t.Live)return "wait";
+            if(t.Prompts.Count>0||t.Notice==L.T("等你回复","Needs reply"))return "wait";
+            if(!t.Live&&(t.LastTurnStatus=="failed"||t.Detail==L.T("本轮失败","Failed")))return "failed";
+            if(t.Unknown||t.Notice==L.T("需要检查","Check task")||t.QueuePaused&&t.HasQueue&&!t.Live)return "check";
+            if(t.Signals.Current(t)&&t.Signals.Reviewing)return "review";
+            if(t.Signals.Current(t)&&t.Signals.Waiting)return "waiting";
             if(t.Live||t.Sending)return "busy";
             return t.Completed?"done":"idle";
         }

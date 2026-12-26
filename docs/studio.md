@@ -1,10 +1,31 @@
-# Studio 0.5.0 architecture
+# Studio 0.6.2 architecture
+
+## Recent chats in 0.6.2
+
+- LocalUpdates refreshes the current account's index on activation and on a 30/120 second foreground/background timer. Explicit navigation, search, thread creation and newer callbacks win. An idle refresh updates list metadata without resuming a thread or reloading the transcript.
+- The optional CloudListReader reads the active Chromium cache index in the packaged Windows desktop app. It checks only the newest eligible first page by cache entry creation time. It rejects unsupported layouts, filters, partial writes and tied timestamps. CloudDecoder limits compressed and expanded size. The [Brotli decoder](../third_party/Brotli/README.md) is bundled with its license. Desktop cache formats may change independently of the local Codex protocol.
+- CloudSource keeps an ID, display title and update time for each eligible row. CloudPair is scoped by the local account and workspace fields available from the app server. Each page must contain two distinct original matches. Automatic refresh only advances the timestamp. Titles never authorize a link. The cache itself cannot certify ownership. See [security notes](../SECURITY.md).
+- CloudUpdates revalidates identity, list continuity and membership before launching a canonical HTTPS URL. CloudSidebar merges rows for display and search without inserting cloud records into the Codex catalog, queue, project assignments or transcript. No global protocol handler is installed.
+- Run `build/Studio.Tests.exe --render-cloud sample.png` or `--render-cloud-en` for fictional layouts. Regular tests include cross-account mismatch, duplicate names, lost overlap, invalid URLs, unavailable lists and stale clicks. Private integration checks are opt-in. Keep account material and conversation identifiers out of CI.
+
+## Reading and delivery in 0.6.2
+
+- `HistoryReader.cs` and `HistoryView.cs` prefer summaries with deferred images. They validate image references against the original message and fetch work details when the user expands a group. Unsupported responses fall back to full pages. A bounded in-memory excerpt can cover the interval before a fresh read. Manual scrolling cancels automatic seeking.
+- `Delivery.cs` assigns a client message ID to each attempt. A saved user item with that ID can resolve a missing acknowledgement. Matching text alone cannot. Queue delivery is local to Studio. Resuming after a destination or permission change requires review.
+- `TaskSignals.cs` scopes progress to the thread, turn and item. The activity view can read a thread goal. Project notes and achievements still require explicit user input.
+- `Skydive.cs` resolves the registered Windows application through the shell. Run `build/Studio.Tests.exe --skydive-probe` to check registration without activation. Use `--render-signals sample.png` or `--render-signals-en sample.png` for fictional six-seat previews. `--bench` measures off-screen warm switching only.
 
 ## Interface language
 
 The Windows display language provides the initial default. The preference file holds only a language code. Studio applies the choice before creating the WPF shell. The language menu refreshes dynamic resources and derived labels in place. Tool counts and work durations are formatted when visible rows render. Keep user text, identifiers, paths, project assignments and Codex protocol values independent of the interface language.
 
 Use L.T for app text, L.Count for counts, and L.State for fixed status labels cached by a tab. Do not register user content as a status label. Keep the offline examples in each language self-contained.
+
+## File attachments
+
+The composer accepts local FileDrop lists from the conversation pane, clipboard or file picker. Each chat owns a list of attachments. The queue takes a snapshot of that list and the resolved input at enqueue time. The file paths stay live and are checked again before dispatch. Screenshots alone carry cleanup actions, held through completion for both new turns and steering.
+
+Images use localImage inputs. Other files use the same quoted path syntax as local @ references, appended after tool tokens are resolved. The offline test runner supports --render-files and --render-files-en with fictional attachments.
 
 ## Project overview
 
@@ -49,14 +70,15 @@ Run the following in PowerShell from a trusted source checkout. The task runs th
 
 To remove only this account's registered task, run `.\tools\Set-CompatibilityCheck.ps1 -Disable`. The worker accepts `--compat-daily` for a cached run and `--compat-refresh` for a fresh run. It uses a non-shared file handle to serialize checks. The logon trigger waits one minute. A 09:00 local trigger covers continuous sessions. Failed online checks are retryable and the task has a four-minute cap.
 
-The local probe uses the engine resolved by Pipe. It exports the experimental [App Server](https://learn.chatgpt.com/docs/app-server) schema, checks methods, notifications, approval requests, fields and required inputs, then checks initialization, anonymous account state and empty thread and project lists. Public comparison uses the stable schema from the [OpenAI release tag](https://github.com/openai/codex/releases/latest). Experimental project selection is checked only locally. The worker cannot certify uninstalled binaries, behavior changes, credentials or browser access. Normal startup only reads the last saved report.
+The local probe uses the engine resolved by Pipe. It exports the experimental [App Server](https://learn.chatgpt.com/docs/app-server) schema, checks methods, notifications, approval requests, fields and required inputs, then checks initialization, anonymous account state and empty thread and project lists. It also creates two test projects with the same root and verifies thread assignment by ID without requesting a model turn. Preview schemas are advisory. Public comparison uses the stable schema from the [OpenAI release tag](https://github.com/openai/codex/releases/latest). Experimental project selection is checked only locally. The worker cannot certify uninstalled binaries, behavior changes, credentials or browser access. Normal startup only reads the last saved report.
 
 Studio is a standalone WPF executable. The existing 0.1 WinForms utility builds independently. Studio reuses its original pixel art and icon. It has no window picker, global hotkeys, diagnostic log reader or AppSwitcherBar dependency.
 
 ## Data path
 
 - ProjectCatalog reads desktop metadata on connection and refresh. Project membership uses server identifiers, explicit desktop assignments, local choices and unique nearest directory roots. The project tree supplements the recent page with indexed lookups by assigned IDs, exact roots and mapped project IDs. An explicit local diagnostic, `build\Studio.Tests.exe --projects-probe`, prints only counts, without resuming threads. Project metadata can vary by desktop release.
-- Explicit project drafts require a unique desktop-to-server mapping. Studio re-reads desktop metadata and checks the selected directory and name against `project/read` before sending `projectId` to `thread/start`. A folder match alone never sets this field. Existing conversations resume by thread ID without a project or directory override. The client compares the returned thread, project and directory before starting a turn. Pending messages retain their destination. These checks do not lock out other clients.
+- The project tree lists desktop projects first, then other matched projects and directory groups, then individual chats. The composer also offers projects from paginated `project/list` results. Entries without a desktop mapping or a visible chat go under More Codex projects. A unique exact root can group existing chats for display only.
+- The draft holds an explicit project selection, independent of its title, text and attachments. It requires a unique desktop-to-server mapping or a distinct server project ID. Studio re-reads desktop metadata and checks the selected directory and name against `project/read` before sending `projectId` to `thread/start`. A folder match alone never sets this field. Existing conversations resume by thread ID without a project or directory override. The client compares the returned thread, project and directory before starting a turn. Pending messages retain their destination. These checks do not lock out other clients.
 - OfficeTools assigns a stable portrait while a seat is open. The project strip groups seats before assigning tab shortcuts. Static completion poses are driven by successful completion events. User-selected desk props affect presentation alone.
 - The project tree caps each open group at five rows until expanded. Team cleanup affects the local view and skips unfinished work, alerts and drafts.
 - When project lookup fails and the server supplies no project ID, each thread gets its own row for default chat folder names or a working directory immediately below a valid yyyy-MM-dd folder. Ordinary workspace grouping is preserved elsewhere. The rule applies on every refresh, including older indexed conversations. It changes neither the working directory nor any stored project assignment.
@@ -88,4 +110,4 @@ The build needs Windows .NET Framework 4.8. The routine suite uses synthetic dat
 
 An additional explicit local diagnostic can be compiled with `-ProbeBuild`. With a specific UUID set in the process environment as `DESKREWIND_TEST_THREAD`, run `build\Studio.Tests.exe --read-probe`. This starts Codex with real local configuration, reads the account type and index and lays out recent history from that one thread in memory. No model turn or transcript file is created. Never include user identifiers or live content in CI or reports.
 
-The official protocol is experimental. The optional `build\Studio.Tests.exe --catalog-probe` diagnostic reads the signed-in model catalog and account rate limits, then checks each effort in an unsent request. It prints usage percentages and reset times. Run it privately. It does not create or read conversations. Ordinary ChatGPT, managed desktop-only tools, embedded browsers, cloud environments, cross-client synchronization and external notification delivery require separate compatibility work.
+The official protocol is experimental. The optional `build\Studio.Tests.exe --catalog-probe` diagnostic reads the signed-in model catalog and account rate limits, then checks each effort in an unsent request. It prints usage percentages and reset times. Run it privately. It does not create or read conversations. In-app ChatGPT transcripts, managed desktop-only tools, embedded browsers, cloud environments, full cross-client synchronization and external notification delivery require separate compatibility work.

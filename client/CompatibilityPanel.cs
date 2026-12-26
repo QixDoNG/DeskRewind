@@ -18,7 +18,7 @@ namespace DeskRewind
             B("CompatibilityDetails").Click+=delegate{ShowInfo(L.T("Codex 兼容检查","Codex compatibility"),compatibilityDetails);};
             B("CompatibilityDetails").ToolTip=L.T("查看最近一次检查和对 DR 的影响","View the latest compatibility report");
             B("CompatibilityRefresh").Click+=delegate{RefreshCompatibility();};
-            if(preview)ShowCompatibility(L.State("本机通过 · 有新版","Update available"),0,L.State("示例结果","Sample report"));
+            if(preview)ShowSampleCompatibility();
         }
         private void MonitorCompatibility()
         {
@@ -27,13 +27,37 @@ namespace DeskRewind
             compatibilityTimer.Start();
             LoadCompatibility();
         }
-        private void ShowCompatibility(string label,int level,string details)
+        private void ShowSampleCompatibility()
+        {
+            ShowCompatibility(CompatibilityReport.PassedLabel,CompatibilityState.Compatible,L.T("示例结果","Sample report"));
+        }
+        private void ShowChecking()
+        {
+            ShowCompatibility(L.T("检查中…","Checking…"),CompatibilityState.Incomplete,L.T("正在后台检查，可继续工作。","Checking in the background. You can keep working."));
+        }
+        private void ShowReport(CompatibilityReport report)
+        {
+            if(report.Day!=Compatibility.Today||report.Studio!=Compatibility.Version){
+                ShowCompatibility(L.T("等待复查","Check pending"),CompatibilityState.Incomplete,
+                    L.T("这是上次的报告。点兼容检查旁的刷新按钮，获取当前版本的检查结果。\n\n","This is a previous report. Choose Refresh to check your current setup.\n\n")+report.Details());
+                return;
+            }
+            ShowCompatibility(report.Label,report.State,report.Details());
+        }
+        private void ShowCompatibility(string label,CompatibilityState state,string details)
         {
             compatibilityDetails=details;
             Txt("CompatibilityLabel").Text=label;
-            Ui<DockPanel>("CompatibilityRow").Background=Paint(level==2?"#FFE0D4":level==1?"#FFF2C4":level==0?"#E4F2E7":"#F1F1EF");
-            Ui<Border>("CompatibilityLamp").Background=Paint(level==2?"#B14130":level==1?"#BE851E":level==0?"#238062":"#878C90");
-            Txt("CompatibilityLabel").Foreground=Paint(level==2?"#8C2A1B":level==1?"#765109":level==0?"#155742":"#484D5A");
+            string background,lamp,text;
+            switch(state){
+                case CompatibilityState.Issue:background="#FFE0D4";lamp="#B14130";text="#8C2A1B";break;
+                case CompatibilityState.Review:background="#FFF2C4";lamp="#BE851E";text="#765109";break;
+                case CompatibilityState.Compatible:background="#E4F2E7";lamp="#238062";text="#155742";break;
+                default:background="#F1F1EF";lamp="#878C90";text="#484D5A";break;
+            }
+            Ui<DockPanel>("CompatibilityRow").Background=Paint(background);
+            Ui<Border>("CompatibilityLamp").Background=Paint(lamp);
+            Txt("CompatibilityLabel").Foreground=Paint(text);
             B("CompatibilityDetails").ToolTip=label+L.T("    ·    点击查看检查报告","    ·    Open report");
         }
         private async void LoadCompatibility()
@@ -43,9 +67,7 @@ namespace DeskRewind
             try{
                 var report=await Task.Run(()=>Compatibility.Read());
                 if(report==null||checkingCompatibility||shutting)return;
-                bool stale=report.Day!=Compatibility.Today||report.Studio!=Compatibility.Version;
-                ShowCompatibility(stale?L.State("上次结果 · 待复查","Recheck needed"):report.Label,stale?1:report.Severity,
-                    (stale?L.T("当前显示上次报告。点兼容检查旁的刷新按钮复查。\n\n","You’re seeing a previous report. Choose Refresh next to Compatibility to run a new check.\n\n"):"")+report.Details());
+                ShowReport(report);
             }finally{readingCompatibility=false;}
         }
         private async void RefreshCompatibility()
@@ -53,7 +75,7 @@ namespace DeskRewind
             if(preview||shutting||checkingCompatibility)return;
             checkingCompatibility=true;
             B("CompatibilityRefresh").IsEnabled=false;
-            ShowCompatibility(L.State("检查中…","Checking…"),-1,L.State("正在后台检查，可继续工作。","Checking in the background. You can keep working."));
+            ShowChecking();
             try{
                 string path=Assembly.GetExecutingAssembly().Location;
                 int code=await Task.Run(()=>{
@@ -64,9 +86,9 @@ namespace DeskRewind
                 if(code!=0&&code!=3)throw new InvalidOperationException();
                 var r=await Task.Run(()=>Compatibility.Read());
                 if(r==null||r.Studio!=Compatibility.Version)throw new InvalidOperationException();
-                if(!shutting)ShowCompatibility(r.Label,r.Severity,r.Details());
+                if(!shutting)ShowReport(r);
             }catch(Exception){
-                if(!shutting)ShowCompatibility(L.State("稍后重试","Try again later"),1,L.State("检查可能正在运行，或报告暂时无法保存。请稍后再试。","A check may still be running, or the report couldn’t be saved. Try again in a moment."));
+                if(!shutting)ShowCompatibility(L.State("稍后重试","Try again later"),CompatibilityState.Incomplete,L.State("检查可能正在运行，或报告暂时无法保存。请稍后再试。","A check may still be running, or the report couldn’t be saved. Try again in a moment."));
             }finally{checkingCompatibility=false;B("CompatibilityRefresh").IsEnabled=true;}
         }
     }

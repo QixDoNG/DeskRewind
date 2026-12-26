@@ -1,18 +1,20 @@
 # DeskRewind
 
-[English](README.md)　·　[下载 Windows 版](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip)　·　[上手指南](START-HERE.txt)　·　[一起做 DR](CONTRIBUTING.md)　·　[致谢](THANKS.md)
+[English](README.md)　·　[下载 Windows 版](https://github.com/QixDoNG/DeskRewind/releases/download/v0.6.2-preview/DeskRewind-Studio-0.6.2-windows.zip)　·　[上手指南](START-HERE.txt)　·　[一起做 DR](CONTRIBUTING.md)　·　[致谢](THANKS.md)
 
-0.5.0 尚未签名。可查阅[代码签名政策（Code signing policy）](CODE_SIGNING.md#代码签名政策)和[隐私说明](PRIVACY.md#隐私说明)。
+0.6.2 尚未签名。可查阅[代码签名政策（Code signing policy）](CODE_SIGNING.md#代码签名政策)和[隐私说明](PRIVACY.md#隐私说明)。
 
 ## 切换对话，思路不断。
 
-**0.5.0 双语预览**　写到半句，点左上角的「中 / EN」，便能在简体中文和英文之间切换。换了界面，笔下的半句话还在，手头的活儿也照常往下走。
+**[0.6.2 双语预览](docs/release.md)**　这回，本机与云端的对话有了同一张目录。左上角「中 / EN」可随时切换中英文。
 
 我做视觉设计，舍得花上半日，琢磨画里的一盏灯。
 
 天光未尽，塔顶先亮起一点暖黄。隔上半拍，桥畔两盏灯遥遥相应，河面便漾开了一弯碎金。早半秒，晚半秒，黄昏是两副神情。
 
-偏偏有几秒钟，我很舍不得。写到兴头上，去隔壁看一眼动效，等对话载入，再折回来，方才呼之欲出的那句话，竟没了下文。
+偏偏有几秒钟，我很舍不得。写到兴头上，想去隔壁看一眼动效。鼠标往 Windows 任务栏上一搁，五扇小窗一字排开，扇扇都叫 ChatGPT。
+
+好容易认出那一扇，搁久了的对话又得从头载入。再折回来，眼前竟是好几屏以前的旧话。等我翻回方才读到的那一行，那句呼之欲出的话，早已不知去向。
 
 于是我给 Windows 上的 Codex 做了张工作台，取名 **DeskRewind**。桌上能同时摊开六条对话。切回已经载入的那一条，无须等它重新加载。读到哪一行，写到哪半句，都还在原处。
 
@@ -25,6 +27,16 @@
 *这半秒，留给画里的黄昏。*
 
 动图取自工作台的离线演示，采用虚构对话，按演示节奏播放。[看完整桌面](docs/studio.png)
+
+## 那场雪，落在哪一页？
+
+我还有过一桩困惑。明明在官方客户端里看得见的对话，到了自己的工作台，怎么凭空少了一截？原来，日日往来的两处，我自己也常常记混。譬如演示里这座小镇，分镜写在本机 Codex，商量何时落下第一场雪，却在云端的 ChatGPT。
+
+如今翻到「项目」下方，或点开「最近」，两处的对话便依着时序排在一起。**一枚彩签，回到本机工位。一朵蓝云，循着编号，在浏览器里翻开那一篇。** 纵使两篇同名，也各有归处。桌上摊着的六份稿子，一份也不必收。
+
+[看看这张新目录](docs/recents.png)　·　[如何关联云端](STUDIO.md#一眼认出对话在哪儿)
+
+云端目录由你选择是否开启，只能看到官方 Windows 桌面端缓存在这台电脑上的最近一页。左下角标着缓存时间。若有新作未见，先看看日期，莫急着当成遗失。续聊时，浏览器请登录同一账号。
 
 ## 回车换行，落笔从容
 
@@ -67,12 +79,12 @@
 ## 初次落座
 
 1. 准备好 Windows 10 或 11、.NET Framework 4.8，在本机安装 Codex 并登录。
-2. 到[发行页](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.5.0-preview)下载 **DeskRewind-Studio-0.5.0-windows.zip**。[核对校验值](docs/release.md)后，完整解压，双击 **DeskRewind-Studio.exe**。预览版尚未签名。
+2. 到[发行页](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.6.2-preview)下载 **DeskRewind-Studio-0.6.2-windows.zip**。[核对校验值](docs/release.md)后，完整解压，双击 **DeskRewind-Studio.exe**。预览版尚未签名。
 3. 从「最近」打开一条对话，往上翻几屏，写半句话。再点开另一条，按 **Ctrl + 1** 回到一号工位。试这一趟，一条消息也不用发。
 
 首次打开对话、手动刷新，或重新打开已收起的对话，仍可能需要等候。草稿和队列只在本次运行期间保留，退出前请另存重要文字，检查待发消息。
 
-DeskRewind Studio 沿用本机 Codex 的账号、工作目录和权限。发送消息可能消耗额度、执行命令或改动文件。请避免在两个客户端同时向同一条对话发消息。普通 ChatGPT 聊天记录不在这里，部分浏览器和桌面工具也未必可用。[详见数据与权限说明](SECURITY.md)
+DeskRewind Studio 沿用本机 Codex 的账号、工作目录和权限。发送消息可能消耗额度、执行命令或改动文件。请避免在两个客户端同时向同一条对话发消息。云端只列最近的标题，正文留在 ChatGPT。部分浏览器和桌面工具仍需回到官方客户端使用。[详见数据与权限说明](SECURITY.md)
 
 ### 自己编译
 

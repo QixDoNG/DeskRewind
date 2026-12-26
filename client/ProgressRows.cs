@@ -26,6 +26,7 @@ namespace DeskRewind
         {
             progressDetail=progressDetail==t?null:t;
             revealProgressDetail=progressDetail!=null;
+            if(progressDetail!=null)ReadGoal(t);
             if(progressDetail!=null&&t.LastResult==""&&t.LastTurnStatus==""&&!t.New&&!t.Busy&&!t.Reading&&connected&&!preview)
                 ReadProgress(t);
             else DrawProgress();
@@ -93,6 +94,10 @@ namespace DeskRewind
                 line.Margin=new Thickness(0,2,0,2);panel.Children.Add(line);
             };
             add(MembershipLabel(t)+"   /   "+Label(t),"#17366C");
+            if(t.Signals.Objective!="")
+                add(L.T("Codex 目标（只读）","Codex goal (read-only)")+"  ·  "+t.Signals.GoalCaption()+"    "+t.Signals.Objective,"#574577");
+            string signal=SignalText(t);
+            if(signal!="")add(L.T("实时进展    ","Live update    ")+signal,"#006151");
             if(t.Steps.Count!=0){
                 add(t.Live?L.T("本轮计划","Current plan"):L.T("上次收到的计划","Last known plan"),"#657488");
                 foreach(var step in t.Steps){
@@ -104,11 +109,11 @@ namespace DeskRewind
             if(t.LastResult!=""){
                 string source=t.LastPhase=="progress"?L.T("进度播报","Updates"):t.LastPhase=="plan"?L.T("计划摘要","Plan summary"):L.T("最近回复","Latest reply");
                 add(source+"    "+t.LastResult,"#2F3D54");
-            }else if(t.CurrentStep==""||!t.Live)add(ProgressSummary(t),"#536480");
+            }else if(signal==""&&(t.CurrentStep==""||!t.Live))add(ProgressSummary(t),"#536480");
             var actions=new WrapPanel();
             actions.Children.Add(ProgressLink(tabs.Contains(t)?L.T("回到工位  ›","Go to tab  ›"):L.T("打开对话  ›","Open chat  ›"),()=>OpenProgressChat(t)));
             if(!t.New&&!t.Busy&&!t.CheckingResult&&connected&&!preview)
-                actions.Children.Add(ProgressLink(L.T("重新读取最近一轮","Reload latest turn"),()=>ReadProgress(t)));
+                actions.Children.Add(ProgressLink(L.T("重新读取最近一轮","Reload latest turn"),delegate{ReadProgress(t);ReadGoal(t);}));
             panel.Children.Add(actions);
             return new Border{Child=panel,Background=Paint("#F5F8FB"),Padding=new Thickness(42,7,18,5),
                 BorderBrush=Paint("#A1B8D8"),BorderThickness=new Thickness(0,0,0,1)};

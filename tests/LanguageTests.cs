@@ -54,12 +54,13 @@ namespace DeskRewind
                 string anchor=t.Anchor(),folder=a.Folder,key=TeamKey(a);
                 string source="发送   ↑  Draft  画廊\r\nOffline";
                 a.Title="新对话";Draft.Text=source;Draft.Select(2,3);
-                var queued=new QueuedMessage{Text="草稿",Image=""};
+                var queued=new QueuedMessage{Text="草稿"};
                 b.Outbox.Add(queued);b.Turn="stable";
                 var prompt=Packet(new{method="item/tool/requestUserInput"});
                 b.Prompts.Add(prompt);
-                string effort=TurnInput(a,"abc","").S("effort");
+                string effort=TurnInput(a,"abc").S("effort");
                 SwitchLanguage("en");Layout(1290,843);
+                Check(Txt("CompatibilityLabel").Text=="Compatible","English compatibility preview");
                 Check(L.English&&B("New").Content.ToString().Contains("New chat")&&B("Submit").Content.ToString().Contains("Send")&&
                     Txt("QuotaStamp").Text=="Sample data"&&Txt("EffortTitle").Text=="Effort","English shell");
                 Check(L.Count(1," 项","entry","entries")=="1 entry"&&L.Count(2," 项","entry","entries")=="2 entries","English plurals");
@@ -68,9 +69,10 @@ namespace DeskRewind
                 Check(Draft.Text==source&&a.Draft==source&&Draft.SelectionStart==2&&Draft.SelectionLength==3,"draft and selection");
                 Check(t.Anchor()==anchor&&anchor!="end","language switch moved reading anchor");
                 Check(Badge(tabs[1])=="Needs reply"&&b.Live&&b.Turn=="stable"&&b.Outbox.Single()==queued&&queued.Text=="草稿"&&b.Prompts.Single()==prompt,"keep task, prompt and queue");
-                Check(TurnInput(a,"abc","").S("effort")==effort,"preserve effort");
+                Check(TurnInput(a,"abc").S("effort")==effort,"preserve effort");
                 ToggleProgress();ShowFocus(false,true);
                 SwitchLanguage("zh-CN");Layout(1290,843);
+                Check(Txt("CompatibilityLabel").Text=="兼容正常","Chinese compatibility preview");
                 Check(VisibleText(folded).Contains("1 分 22 秒"),"Chinese duration round trip");
                 Check(!L.English&&B("New").Content.ToString().Contains("新建对话")&&Txt("ProgressTitle").Text.Contains("成就墙")&&
                     Badge(tabs[1])=="等你回复"&&a.Draft==source&&b.Outbox.Single()==queued,"Chinese round trip");

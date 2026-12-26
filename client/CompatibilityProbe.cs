@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Collections;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -82,7 +83,9 @@ namespace DeskRewind
             File.WriteAllText(Path.Combine(profile,"config.toml"),
                 "cli_auth_credentials_store = \"ephemeral\"\ncheck_for_update_on_startup = false\n"+
                 "analytics.enabled = false\nfeedback.enabled = false\nfeatures.apps = false\nfeatures.plugins = false\n"+
-                "web_search = \"disabled\"\nsandbox_mode = \"read-only\"\n",new UTF8Encoding(false));
+                "web_search = \"disabled\"\nsandbox_mode = \"read-only\"\nmodel_provider = \"dr-local-check\"\nmodel = \"dr-smoke\"\n"+
+                "[model_providers.dr-local-check]\nname = \"Isolated DR check\"\nbase_url = \"http://127.0.0.1:1/v1\"\n"+
+                "wire_api = \"responses\"\nrequires_openai_auth = false\nsupports_websockets = false\n",new UTF8Encoding(false));
             try{
                 result.Engine=Regex.Match(Command("--version"),@"\b\d+\.\d+\.\d+(?:-[\w.-]+)?").Value;
             }catch(Exception){result.Engine="";}
@@ -94,6 +97,7 @@ namespace DeskRewind
                 result.SchemaOk=true;
             }catch(Exception){result.LocalProblem=L.T("未能读取引擎协议，接口变化待核实。","Couldn’t read the engine’s API definition. Changes haven’t been checked.");}
             string step=L.T("连接","connection");
+            result.SmokeAttempted=true;
             try{
                 using(var pipe=new Pipe(cli,dir,Prepare)){
                     Api.Begin(pipe).GetAwaiter().GetResult();
@@ -107,7 +111,25 @@ namespace DeskRewind
                     step=L.T("项目列表","project list");
                     var projects=pipe.Call("project/list",new{limit=1},10000).GetAwaiter().GetResult().Get("data") as IList;
                     if(projects==null||projects.Count!=0)throw new InvalidDataException();
-                    result.SmokeOk=true;
+                    step=L.T("临时项目交接","isolated project handoff");
+                    var config=pipe.Call("config/read",new{includeLayers=false},10000).GetAwaiter().GetResult().M("config");
+                    if(config.S("model_provider")!="dr-local-check"||
+                        config.M("model_providers").M("dr-local-check").S("base_url")!="http://127.0.0.1:1/v1")
+                        throw new InvalidOperationException();
+                    var cwd=Directory.CreateDirectory(Path.Combine(dir,"sample")).FullName;
+                    foreach(string name in new[]{"Desk A","Desk B"})
+                        pipe.Call("project/create",new{name,idempotencyKey=name,roots=new[]{new{path=cwd}}},10000).GetAwaiter().GetResult();
+                    var items=pipe.Call("project/list",new{limit=3},10000).GetAwaiter().GetResult().Rows("data").ToArray();
+                    if(items.Length!=2)throw new InvalidDataException();
+                    var id=items.Single(p=>p.S("name")=="Desk B").S("id");
+                    if(id==""||items.Any(p=>p.S("name")=="Desk A"&&p.S("id")==id))throw new InvalidDataException();
+                    var check=pipe.Call("project/read",new{projectId=id},10000).GetAwaiter().GetResult().M("project");
+                    if(!ProjectCatalog.VerifiedProject(new ProjectInfo{ServerId=id,Name="Desk B",Roots=new[]{cwd}},check,cwd))
+                        throw new InvalidDataException();
+                    var opened=pipe.Call("thread/start",Api.StartParams(cwd,id),15000).GetAwaiter().GetResult();
+                    if(!ProjectCatalog.MatchesThread(opened,"",id,cwd)||opened.S("modelProvider")!="dr-local-check")
+                        throw new InvalidDataException();
+                    result.HandoffChecked=result.SmokeOk=true;
                 }
             }catch(Exception){result.LocalProblem+=L.T("本机","Local ")+step+L.T("测试未通过。"," test failed.");}
         }

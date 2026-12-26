@@ -31,6 +31,9 @@ namespace DeskRewind
             internal Row Group;
             internal List<Row> Details;
             internal bool Expanded;
+            internal string DeferredTurn,Cursor;
+            internal bool Loading,Retry;
+            internal List<HistoryReader.Picture> Pictures;
         }
 
         private readonly List<Row> rows = new List<Row>();
@@ -174,12 +177,12 @@ namespace DeskRewind
             waiting=null;follow=false;inset=Math.Max(0,delta);
             Queue();
         }
-        public void Bottom(){waiting=null;follow=true;first=null;inset=0;Queue();}
+        public void Bottom(){Interact();follow=true;first=null;inset=0;Queue();}
         private void Move(double delta){if(queued) Draw();ScrollTo(offset+delta);}
         private void ScrollTo(double position)
         {
+            Interact();
             if(rows.Count==0)return;
-            waiting=null;
             offset=Math.Max(0,Math.Min(position,Maximum));
             follow=Maximum-offset<0.5;
             first=follow?null:rows[RowAt(offset)];
@@ -284,6 +287,8 @@ namespace DeskRewind
                 var bubble=new Border { CornerRadius=new CornerRadius(1), BorderThickness=new Thickness(3,0,0,0), BorderBrush=Purple, Background=Tint,
                     Padding=new Thickness(15,10,15,10),MaxWidth=Math.Max(35,width*0.86),Child=user };
                 body.Children.Add(bubble);
+                if(r.Pictures!=null&&History!=null)
+                    foreach(var picture in r.Pictures)AddPicture(body,picture);
             }
             else if(r.Role=="assistant"||r.Role=="agent"||r.Role=="final")
             {
@@ -325,6 +330,7 @@ namespace DeskRewind
                     HorizontalAlignment=HorizontalAlignment.Center,BorderThickness=new Thickness(0),
                     Padding=new Thickness(15,5,15,5),Cursor=Cursors.Hand,Margin=new Thickness(0,3,0,10)};
                 more.Click+=delegate{
+                    Interact();
                     if(follow){first=rows[RowAt(offset)];inset=offset-first.Top;follow=false;}
                     r.Limit+=16000;Forget(r);Queue();
                 };
@@ -574,7 +580,7 @@ namespace DeskRewind
             }
         }
 
-        private static void Show(Window owner,BitmapSource source,string name)
+        internal static void Show(Window owner,BitmapSource source,string name)
         {
             var win=new Window {Owner=owner,Title=name+"  ·  DeskRewind",
                 WindowStartupLocation=WindowStartupLocation.CenterOwner,

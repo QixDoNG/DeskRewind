@@ -90,7 +90,7 @@ namespace DeskRewind
             }
             BeginWork();
         }
-        internal void PrependTurns(List<DisplayTurn> turns)
+        internal void PrependTurns(List<DisplayTurn> turns,HistoryReader.Page source=null)
         {
             var older=new List<Row>();
             foreach(var turn in turns){
@@ -98,13 +98,23 @@ namespace DeskRewind
                 foreach(var line in turn.Items){
                     var row=Create(line.Item1,line.Item2,line.Item3);
                     if(row!=null){
-                        int count;
-                        if(line.Item2=="tool"&&turn.ToolCounts.TryGetValue(line.Item1,out count))
-                            row.Caption=()=>DisplayTurn.ToolSummary(count);
+                        if(source!=null)source.Images.TryGetValue(row.Key,out row.Pictures);
+                        if(line.Item2=="tool")row.Caption=turn.Caption(line.Item1);
                         batch.Add(row);
                     }
                 }
-                if(turn.Status=="completed")older.AddRange(ArrangeTurn(batch,turn.Id,turn.Elapsed));
+                if(source!=null&&source.Summaries.Contains(turn.Id)&&batch.Count>0){
+                    var firstAnswer=batch.FindIndex(r=>r.Role=="final"||r.Role=="assistant");
+                    var log=Create("work|"+turn.Id+"|0","work",L.T("工作过程","Work log"));
+                    if(log!=null){
+                        log.Height=36;log.DeferredTurn=turn.Id;log.Cursor=source.Cursor;
+                        long seconds=turn.Elapsed;
+                        log.Caption=()=>L.T("工作过程","Work log")+(seconds>0?"    ·    "+DisplayTurn.Duration(seconds):"");
+                        batch.Insert(firstAnswer<0?batch.Count:firstAnswer,log);
+                    }
+                    older.AddRange(batch);
+                }
+                else if(turn.Status=="completed")older.AddRange(ArrangeTurn(batch,turn.Id,turn.Elapsed));
                 else older.AddRange(batch);
             }
             rows.InsertRange(0,older);Queue();
@@ -152,6 +162,8 @@ namespace DeskRewind
 
         private void ToggleWork(Row group)
         {
+            if(group.DeferredTurn!=null){OpenDetails(group);return;}
+            Interact();
             int start=rows.IndexOf(group);
             if(start<0)return;
             if(queued)Draw();
@@ -175,7 +187,7 @@ namespace DeskRewind
         {
             var contents=new DockPanel{LastChildFill=true};
             string title=row.Caption==null?row.Text:row.Caption();
-            var action=new TextBlock{Text=row.Expanded?L.T("收起","Collapse"):L.T("展开","Expand"),Foreground=Purple,FontSize=12,VerticalAlignment=VerticalAlignment.Center};
+            var action=new TextBlock{Text=row.Loading?L.T("读取中","Loading"):row.Retry?L.T("请重试","Retry"):row.Expanded?L.T("收起","Collapse"):L.T("展开","Expand"),Foreground=Purple,FontSize=12,VerticalAlignment=VerticalAlignment.Center};
             DockPanel.SetDock(action,Dock.Right);contents.Children.Add(action);
             contents.Children.Add(new TextBlock{Text=(row.Expanded?"▾   ":"▸   ")+title,FontSize=13,Foreground=Paint(77,84,111),
                 TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center});

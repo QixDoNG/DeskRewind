@@ -13,6 +13,7 @@ namespace DeskRewind
     {
         internal string Id,Name;
         internal string ServerId="";
+        internal bool ServiceOnly;
         internal string[] Roots;
     }
 
@@ -21,6 +22,8 @@ namespace DeskRewind
     internal sealed class ProjectCatalog
     {
         internal readonly List<ProjectInfo> Items=new List<ProjectInfo>();
+        internal readonly List<ProjectInfo> Additional=new List<ProjectInfo>();
+        private readonly Dictionary<string,ProjectInfo> extraRoots=new Dictionary<string,ProjectInfo>(StringComparer.OrdinalIgnoreCase);
         internal bool Loaded {get;private set;}
         private readonly Dictionary<string,ProjectInfo> projects=new Dictionary<string,ProjectInfo>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string,ProjectInfo> aliases=new Dictionary<string,ProjectInfo>(StringComparer.OrdinalIgnoreCase);
@@ -151,6 +154,29 @@ namespace DeskRewind
             }
             return result;
         }
+        // Keep the desktop list intact. Empty service projects can include old
+        // copies of desktop entries. Only an explicit ID joins a chat to one.
+        internal void IncludeServerProjects(IEnumerable<Map> rows)
+        {
+            foreach(var group in rows.GroupBy(r=>r.S("id"),StringComparer.OrdinalIgnoreCase)){
+                string id=group.Key;
+                if(String.IsNullOrWhiteSpace(id)||projects.ContainsKey(id)||aliases.ContainsKey(id)||group.Count()!=1)continue;
+                var row=group.Single();
+                var raw=row.Rows("roots").ToArray();
+                var paths=raw.Select(r=>Normalize(r.S("path"))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                var entries=row.Get("roots") as IList;
+                if(entries==null||entries.Count!=raw.Length||paths.Contains(null)||String.IsNullOrWhiteSpace(row.S("name")))continue;
+                var project=new ProjectInfo{Id=id,ServerId=id,ServiceOnly=true,Name=Json.Short(row.S("name"),150),Roots=paths};
+                projects.Add(id,project);Additional.Add(project);
+                foreach(string path in paths)AddUnique(extraRoots,path,project);
+            }
+        }
+        internal ProjectInfo ExactAdditionalRoot(string folder)
+        {
+            ProjectInfo info;
+            string path=Normalize(folder);
+            return path!=null&&!roots.ContainsKey(path)&&extraRoots.TryGetValue(path,out info)?info:null;
+        }
         internal ProjectInfo Find(string projectId)
         {
             if(String.IsNullOrWhiteSpace(projectId))return null;
@@ -191,6 +217,8 @@ namespace DeskRewind
             if(intended==null||intended.ServerId==""||server.S("id")!=intended.ServerId||
                 Json.Short(server.S("name"),150)!=intended.Name)return false;
             var remote=server.Rows("roots").ToArray();
+            var entries=server.Get("roots") as IList;
+            if(entries==null||entries.Count!=remote.Length)return false;
             if(intended.Roots.Length==0)return remote.Length==0;
             return intended.Roots.Any(path=>SameDirectory(path,cwd))&&remote.Any(row=>SameDirectory(row.S("path"),cwd));
         }

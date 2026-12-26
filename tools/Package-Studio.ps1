@@ -28,7 +28,7 @@ $files=[ordered]@{
     'STUDIO.md'="$root\STUDIO.md"
     'THANKS.md'="$root\THANKS.md"
     'SECURITY.md'="$root\SECURITY.md"
-    'LICENSE.txt'="$root\LICENSE"
+    'LICENSE.txt'="$build\Studio\LICENSE.txt"
     'third_party/AppSwitcherBar/LICENSE'="$root\third_party\AppSwitcherBar\LICENSE"
     'third_party/AppSwitcherBar/NOTICE.md'="$root\third_party\AppSwitcherBar\NOTICE.md"
 }

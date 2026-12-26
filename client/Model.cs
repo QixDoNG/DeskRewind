@@ -107,7 +107,7 @@ namespace DeskRewind
         internal static async Task Begin(Pipe pipe)
         {
             pipe.Start();
-            await pipe.Call("initialize",new {clientInfo=new {name="deskrewind",title="DeskRewind",version="0.5.0"},
+            await pipe.Call("initialize",new {clientInfo=new {name="deskrewind",title="DeskRewind",version="0.6.2"},
                 capabilities=new {experimentalApi=true,explicitGatewayOauth=true}});
             pipe.Send("initialized",new {});
         }
@@ -123,7 +123,7 @@ namespace DeskRewind
         }
         internal static Task<Map> Index(Pipe pipe,string cursor,string search)
         {
-            var p=new Map{{"limit",40},{"sortKey","updated_at"},{"sortDirection","desc"},{"useStateDbOnly",true}};
+            var p=new Map{{"limit",40},{"sortKey","updated_at"},{"sortDirection","desc"},{"useStateDbOnly",true},{"currentAccountOnly",true}};
             if(!String.IsNullOrEmpty(cursor))p.Add("cursor",cursor);
             if(!String.IsNullOrWhiteSpace(search))p.Add("searchTerm",search.Trim());
             return pipe.Call("thread/list",p);
@@ -134,11 +134,11 @@ namespace DeskRewind
             if(!String.IsNullOrEmpty(cursor))p.Add("cursor",cursor);
             return pipe.Call("thread/turns/list",p,60000);
         }
-        internal static Map Turn(string id,string text,string image,string model="")
+        internal static Map Turn(string id,string text,IEnumerable<string> images,string model="")
         {
             var parts=new List<object>();
             if(!String.IsNullOrEmpty(text))parts.Add(new {type="text",text=text,text_elements=new object[0]});
-            if(!String.IsNullOrEmpty(image))parts.Add(new {type="localImage",path=image});
+            if(images!=null)foreach(string path in images)parts.Add(new {type="localImage",path=path});
             var args=new Map{{"threadId",id},{"input",parts.ToArray()}};
             if(!String.IsNullOrWhiteSpace(model))args["model"]=model;
             return args;

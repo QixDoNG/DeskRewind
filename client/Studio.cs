@@ -15,8 +15,8 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 using Drawing=System.Drawing;
 using Window=System.Windows.Window;
 [assembly:AssemblyTitle("DeskRewind Studio")]
-[assembly:AssemblyVersion("0.5.0.0")]
-[assembly:AssemblyFileVersion("0.5.0.0")]
+[assembly:AssemblyVersion("0.6.2.0")]
+[assembly:AssemblyFileVersion("0.6.2.0")]
 [assembly:AssemblyProduct("DeskRewind")]
 [assembly:AssemblyCopyright("Copyright 2026 DeskRewind contributors")]
 
@@ -24,7 +24,7 @@ namespace DeskRewind
 {
     internal sealed partial class Chat
     {
-        internal string Id,Title,Folder="",Draft="",Image="",More,Turn="",Status="",Detail="",Notice="";
+        internal string Id,Title,Folder="",Draft="",More,Turn="",Status="",Detail="",Notice="";
         internal string Model="",ServerProject="";
         internal int Worker=-1;
         internal bool Steering,Completed;
@@ -120,7 +120,7 @@ namespace DeskRewind
             if(t.Sending)return L.T("发送中","Sending");
             if(t.Reading)return L.T("读取中","Loading");
             if(t.HasQueue)return L.T("排队 ","Queued · ")+t.Outbox.Count;
-            if(t.Draft.Length>0||t.Image!="")return L.T("草稿","Draft");
+            if(t.HasDraft)return L.T("草稿","Draft");
             return "";
         }
         private void Message(string value)
@@ -149,7 +149,9 @@ namespace DeskRewind
             B("Chrome").Click+=delegate{ChromeMenu();};
             B("OpenFolder").Click+=delegate{OpenWorkspace();};
             B("New").Click+=delegate{NewChat();};
-            B("Refresh").Click+=async delegate{if(!connected)await Connect();else await RefreshProjects();};
+            B("Refresh").Click+=async delegate{if(!connected)await Connect();else{RequestCloud(true);await RefreshProjects();}};
+            Ui<ContentControl>("CloudIcon").Content=CloudMark();
+            B("CloudStatus").Click+=delegate{CloudOptions();};
             B("Clear").Click+=delegate{Ui<TextBox>("Search").Clear();};
             B("Older").Click+=async delegate{if(active!=null)await Read(active,true);};
             B("Sync").Click+=async delegate{if(active!=null)await Read(active,false);};
@@ -157,11 +159,10 @@ namespace DeskRewind
             B("Submit").Click+=delegate{SendNow();};
             B("Stop").Click+=delegate{if(active!=null)StopOrRespond(active);};
             B("Enqueue").Click+=delegate{EnqueueActive();};
-            B("Attach").Click+=delegate{SelectImage();};
+            B("Attach").Click+=delegate{SelectFiles();};
             B("Models").Click+=delegate{if(active!=null)ChooseModel(active);};
-            B("Attachment").Click+=delegate{if(active!=null){ClearAttachment(active);Header();}};
             B("Details").Click+=delegate{ShowInfo(L.T("本机连接","Local connection"),accountSummary()+"\n\n"+configSummary()+modelSummary()+restoreWarning()+L.T("\n技能    ","\nSkills    ")+skillsSummary()+"\nMCP    "+mcpSummary()+
-                L.T("\n\n对话由本机 Codex 服务提供。此处显示服务报告的配置，不保证包含桌面端专属工具或全部插件。普通 ChatGPT 历史未接入。\n\n本地工位、别名和阅读位置由 Windows 用户加密保护。草稿只存内存。","\n\nDeskRewind uses your local Codex service. It may not have every desktop tool or plugin. ChatGPT history isn’t available here.\n\nWindows protects saved tabs, local names and reading positions with your user account. Drafts only stay in memory."));};
+                L.T("\n\n对话由本机 Codex 服务提供。此处显示服务报告的配置，不保证包含桌面端专属工具或全部插件。云端仅显示已关联的桌面列表缓存，续聊在浏览器中进行。\n\n本地工位、别名和阅读位置由 Windows 用户加密保护。草稿只存内存。","\n\nDeskRewind uses your local Codex service. It may not have every desktop tool or plugin. Linked cloud titles come from the desktop cache. Continue those chats in your browser.\n\nWindows protects saved tabs, local names and reading positions with your user account. Drafts only stay in memory."));};
             Ui<TextBox>("Search").TextChanged+=delegate{
                 Display(Txt("Hint"),Query.Length==0);
                 searchDelay.Stop();++indexGeneration;searchDelay.Start();
@@ -169,12 +170,12 @@ namespace DeskRewind
             searchDelay.Tick+=async delegate{searchDelay.Stop();if(connected)await LoadIndex(false);};
             saveDelay.Tick+=delegate{Persist();CheckFocusDay();};
             Draft.TextChanged+=delegate{
-                if(!editing&&active!=null){active.Draft=Draft.Text;Display(Txt("Placeholder"),Draft.Text.Length==0);}
+                if(!editing&&active!=null){active.Draft=Draft.Text;active.DraftRevision++;Display(Txt("Placeholder"),Draft.Text.Length==0);}
             };
             Ui<System.Windows.Controls.Primitives.UniformGrid>("Room").SizeChanged+=delegate{DrawOffice();};
             var note=Txt("ComposerNote");
             note.SizeChanged+=delegate{note.Opacity=note.ActualWidth<102?0:1;};
-            SetupDraft();SetupDial();SetupQuota();SetupPaste();SetupProjects();SetupDot();SetupMentions();
+            SetupDraft();SetupDial();SetupQuota();SetupPaste();SetupProjects();SetupDot();SetupSkydive();SetupMentions();
             SetupCompatibility();SetupProgress();
             Root.PreviewKeyDown+=delegate(object sender,KeyEventArgs e){
                 if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.G){
@@ -209,19 +210,20 @@ namespace DeskRewind
         }
         internal Window Open()
         {
-            window=new Window{Title="DeskRewind Studio   ·   0.5.0",Width=Math.Min(1320,SystemParameters.WorkArea.Width),
+            window=new Window{Title="DeskRewind Studio   ·   0.6.2",Width=Math.Min(1320,SystemParameters.WorkArea.Width),
                 Height=Math.Min(890,SystemParameters.WorkArea.Height),MinHeight=620,MinWidth=900,Content=Root,
                 WindowStartupLocation=WindowStartupLocation.CenterScreen,Icon=Ui<Image>("Logo").Source};
             officeTimer.Tick+=delegate{AdvanceOffice();};
             window.StateChanged+=delegate{UpdatePlayback();};
             window.IsVisibleChanged+=delegate{UpdatePlayback();};
+            SetupLocalUpdates();SetupCloudUpdates();
             window.Deactivated+=delegate{CloseMentions();};
             window.Loaded+=async delegate{saveDelay.Start();MonitorCompatibility();await Connect();};
             window.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){
                 e.Cancel=true;
                 if(!ConfirmExit())return;
                 e.Cancel=false;
-                shutting=true;officeTimer.Stop();CloseMentions();saveDelay.Stop();searchDelay.Stop();quotaTimer.Stop();compatibilityTimer.Stop();Persist();if(pipe!=null)pipe.Dispose();ClosePaste();
+                shutting=true;StopLocalUpdates();StopCloudUpdates();officeTimer.Stop();CloseMentions();saveDelay.Stop();searchDelay.Stop();quotaTimer.Stop();compatibilityTimer.Stop();Persist();if(pipe!=null)pipe.Dispose();ClosePaste();
             };
             return window;
         }
@@ -283,7 +285,7 @@ namespace DeskRewind
                 string key=worker+":"+role+":"+state+":"+pitch+":"+tone+":"+selected+":"+(seat!=null);
                 BitmapSource[] frames;
                 if(!rooms.TryGetValue(key,out frames)){
-                    int count=seat==null?1:state=="busy"?4:state=="idle"?2:1;
+                    int count=seat==null?1:state=="busy"?4:(state=="idle"||state=="waiting")?2:1;
                     frames=new BitmapSource[count];
                     var color=Drawing.ColorTranslator.FromHtml(tone);
                     for(int step=0;step<count;step++){
@@ -294,7 +296,7 @@ namespace DeskRewind
                     rooms[key]=frames;
                 }
                 var art=frames[0];
-                string tip=seat==null?L.T("新建对话","New chat"):Label(seat)+"\n"+RoleName(role)+"   "+(seat.Completed?L.T("本轮完成","Done"):Badge(seat))+L.T("\n右键更换工位工具","\nRight-click to change the desk setup");
+                string tip=seat==null?L.T("新建对话","New chat"):Label(seat)+"\n"+RoleName(role)+"   "+OfficeStatus(seat)+L.T("\n右键更换工位工具","\nRight-click to change the desk setup");
                 if(i<strip.Children.Count){
                     var existing=(Button)strip.Children[i];
                     if(existing.Tag==seat){
@@ -331,41 +333,13 @@ namespace DeskRewind
         {
             LibraryStyle();if(showingTree){RenderProjects();return;}
             var list=Ui<StackPanel>("Library");
-            Txt("Count").Text=(Query==""?L.T("最近对话","Recent"):L.T("搜索结果","Results"))+"   "+recent.Count;
-            if(list.Children.Count<recent.Count||recent.Where((item,i)=>i>=list.Children.Count||!rows.ContainsKey(item)||list.Children[i]!=rows[item]).Any()){
-                list.Children.Clear();rows.Clear();
-            }
-            if(recent.Count==0){list.Children.Clear();rows.Clear();}
             int index=0;
-            foreach(Chat entry in recent)
-            {
-                var t=entry;
-                string status=Badge(t);
-                string project=MembershipLabel(t);
-                var signature=Tuple.Create(Label(t),t.Folder,status,t==active,ColorOf(t),project);
-                Button prior;
-                if(rows.TryGetValue(t,out prior)&&signature.Equals(prior.Tag)){index++;continue;}
-                var b=ButtonFor("",()=>Select(t));b.Template=(ControlTemplate)Root.FindResource("Flat");b.Background=Brushes.White;b.Padding=new Thickness(9,6,7,6);
-                b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-                b.Margin=new Thickness(0,1,0,2);
-                if(t==active)b.Background=Paint("#D8E6F7");
-                b.ToolTip=Label(t)+"\n"+t.Folder;
-                var dock=new DockPanel();
-                dock.Children.Add(new Border{Width=4,Height=31,CornerRadius=new CornerRadius(2),Background=Paint(Tone(t)),Margin=new Thickness(0,0,10,0)});
-                var lines=new StackPanel();
-                var top=Text(Label(t),13.5,t==active?"#443693":"#303146");top.FontWeight=FontWeights.SemiBold;lines.Children.Add(top);
-                var sub=Text((status!=""?status+"    ·    ":"")+project,11.5,status!=""?Tone(t):"#818299");
-                sub.Margin=new Thickness(0,4,0,0);lines.Children.Add(sub);dock.Children.Add(lines);
-                b.Tag=signature;b.Content=dock;b.Click+=delegate{Draft.Focus();};
-                if(prior!=null)list.Children.Remove(prior);
-                list.Children.Insert(index++,b);rows[t]=b;
-            }
-            while(list.Children.Count>recent.Count)list.Children.RemoveAt(list.Children.Count-1);
+            ShowRecentSection(e=>Place(list,index++,e),false);
             if(!String.IsNullOrEmpty(nextIndex)){
                 if(nextPage==null)nextPage=ButtonFor(L.T("加载更多对话  ↓","More chats  ↓"),async delegate{await LoadIndex(true);});
-                list.Children.Add(nextPage);
+                Place(list,index++,nextPage);
             }
-            else if(recent.Count==0&&connected)list.Children.Add(Text(L.T("   暂无匹配的本机对话","   No matching chats"),12,"#8C8DA0"));
+            TrimPanel(list,index);
         }
         private void Repaint()
         {
@@ -422,8 +396,7 @@ namespace DeskRewind
             if(t==null){Display(B("Stop"),false);Display(B("Sync"),true);}
             RefreshFolderButton(t);ShowDraft(t);DrawQueue(t);
             if(t==null){Txt("Context").Text=L.T("本机 Codex","Local Codex");Txt("Context").ToolTip=null;return;}
-            Txt("Context").Text=(t.New?L.T("新对话","New chat"):t.Live?L.T("执行中","Running"):t.Attached?L.T("已连接","Connected"):L.T("本机历史","Local history"))+"   /   "+MembershipLabel(t)+(t.Detail!=""?"    ·    "+t.Detail:"");
-            Txt("Context").ToolTip=t.Folder;
+            ShowSignalCaption(t);
             bool locked=t.Sending||t.Steering;
             bool ready=connected&&t.Ready&&!locked&&!t.Reading&&loggedIn&&!t.Unknown;
             B("Submit").IsEnabled=ready&&t.Prompts.Count==0;
@@ -432,13 +405,12 @@ namespace DeskRewind
             Display(B("Sync"),!t.Live&&t.Prompts.Count==0);
             B("Stop").Content=t.Prompts.Count>0?L.T("处理请求","Review"):L.T("停止","Stop");
             B("Stop").IsEnabled=connected&&!locked;
-            B("Mention").IsEnabled=B("Attachment").IsEnabled=B("Attach").IsEnabled=!locked;
+            B("Mention").IsEnabled=B("Attach").IsEnabled=!locked&&!Pasting(t);
             if(locked)CloseMentions();
             Txt("ComposerNote").Text=t.Live?L.T("发送可立即补充","Ctrl + Enter to steer"):L.T("Ctrl + Enter 发送","Ctrl + Enter to send");
             ModelLabel(t);ChromeStatus(t);
             UpdateDial(t);
-            Display(B("Attachment"),t.Image!="");
-            if(t.Image!="")B("Attachment").Content=Path.GetFileName(t.Image)+"    ×";
+            DrawFiles(t,locked);
             Display(Txt("Placeholder"),Draft.Text.Length==0);
             Draft.IsReadOnly=locked;
         }

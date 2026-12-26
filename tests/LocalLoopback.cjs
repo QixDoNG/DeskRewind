@@ -220,7 +220,7 @@ async function clientRoundtrip(exe, cwd, env, root) {
   await invoke(compiler,[
     '/nologo','/target:exe','/langversion:5','/codepage:65001','/warnaserror+','/out:'+bridge,
     '/r:System.Web.Extensions.dll','/r:System.Security.dll',
-    ...['Pipe.cs','Model.cs','TurnText.cs','ProjectCatalog.cs'].map(src=>path.resolve(__dirname,'..','client',src)),
+    ...['Pipe.cs','Model.cs','TurnText.cs','ProjectCatalog.cs','Language.cs'].map(src=>path.resolve(__dirname,'..','client',src)),
     path.join(__dirname,'LoopbackBridge.cs')
   ]);
   let id = 'new';

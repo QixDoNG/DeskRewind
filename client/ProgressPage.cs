@@ -109,6 +109,8 @@ namespace DeskRewind
             if(t.Busy&&!connected)return L.T("已断线","Offline");
             if(t.Prompts.Count>0||t.Notice==L.T("等你回复","Needs reply"))return L.T("等你处理","Needs input");
             if(t.Unknown)return L.T("状态待核对","Check status");
+            if(t.Signals.Current(t)&&t.Signals.Reviewing)return L.T("自动审批中","Auto-review");
+            if(t.Signals.Current(t)&&t.Signals.Waiting)return L.T("等待中","Waiting");
             if(t.Steering||t.Sending)return L.T("发送中","Sending");
             if(t.Live)return L.T("进行中","Running");
             if(t.LastTurnStatus=="failed")return L.T("本轮失败","Failed");
@@ -125,9 +127,11 @@ namespace DeskRewind
         {
             if(t.CheckingResult)return L.T("正在读取最近一轮…","Loading latest turn…");
             if(t.ReadIssue!="")return t.ReadIssue;
+            if(t.Prompts.Count!=0||t.Notice==L.T("等你回复","Needs reply"))return L.T("有请求等待你处理","A request needs your attention");
+            string signal=SignalText(t);
+            if(signal!="")return signal;
             if(t.Live&&t.CurrentStep!="")return t.CurrentStep;
             if(t.LastResult!="")return t.LastResult;
-            if(t.Prompts.Count!=0||t.Notice==L.T("等你回复","Needs reply"))return L.T("有请求等待你处理","A request needs your attention");
             if(t.Live)return t.Detail==""?L.T("正在执行，尚无进度说明","Working… No progress update yet."):t.Detail;
             if(t.HasQueue)return L.T("队列中有 ","Queued · ")+t.Outbox.Count+L.T(" 条消息","");
             if(t.HasDraft||Pasting(t))return L.T("有未发送的内容","Unsent changes");

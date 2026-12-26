@@ -2,9 +2,9 @@
 
 [简体中文](#代码签名政策) · [Privacy policy](PRIVACY.md) · [Windows releases](https://github.com/QixDoNG/DeskRewind/releases)
 
-**DeskRewind Studio 0.5.0 and earlier previews are unsigned.** We are seeking support from the SignPath Foundation for future Windows releases. The project has not yet been approved. The Foundation has not signed these downloads.
+**DeskRewind Studio 0.6.2 and earlier previews are unsigned.** We are seeking support from the SignPath Foundation for future Windows releases. The Foundation has not signed these downloads.
 
-For the [0.5.0 preview](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.5.0-preview), compare the ZIP’s SHA-256 digest with the [published checksum](docs/release.md). The checksum helps you spot a different file. It cannot establish the publisher’s identity.
+For the [0.6.2 preview](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.6.2-preview), compare the ZIP’s SHA-256 digest with the [published checksum](docs/release.md). The checksum helps you spot a different file. It cannot establish the publisher’s identity.
 
 ## Who reviews a release
 
@@ -25,7 +25,7 @@ For releases approved and signed under the Foundation program, the attribution w
 
 ## 代码签名政策
 
-**DeskRewind Studio 0.5.0 及更早的预览版均未签名。** 我们正在为后续 Windows 版本申请 SignPath Foundation 的支持。现有下载包没有获得基金会签名。下载后可按[发行说明](docs/release.md)核对压缩包的 SHA-256 校验值。校验值能帮助发现文件差异，不能证明发布者身份。
+**DeskRewind Studio 0.6.2 及更早的预览版均未签名。** 我们正在为后续 Windows 版本申请 SignPath Foundation 的支持。现有下载包没有获得基金会签名。下载后可按[发行说明](docs/release.md)核对压缩包的 SHA-256 校验值。校验值能帮助发现文件差异，不能证明发布者身份。
 
 [QixDoNG](https://github.com/QixDoNG) 是本项目的独立维护者，负责提交代码、审核外部贡献，并逐次人工批准签名。仓库和签名账户均须启用多因素认证。
 

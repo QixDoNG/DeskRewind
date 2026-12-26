@@ -11,7 +11,8 @@ namespace DeskRewind
 {
     internal sealed partial class Chat
     {
-        internal bool BrowserHostMissing;
+        internal bool BrowserHostMissing,ChromeObserved;
+        internal string ChromePluginFolder=null;
     }
     internal sealed partial class Studio
     {
@@ -39,11 +40,33 @@ namespace DeskRewind
             }
             return false;
         }
+        private static bool ChromeAvailable(Map item)
+        {
+            // A completed command alone says nothing about available browsers.
+            if(item.S("type")!="mcpToolCall"||item.S("server")!="cua_repl"||
+                item.S("tool")!="js"||item.S("status")!="completed")return false;
+            foreach(var block in item.M("result").Rows("content")){
+                string raw=block.S("text");
+                if(block.S("type")!="text"||raw.Length>200000||!raw.TrimStart().StartsWith("{",StringComparison.Ordinal))continue;
+                try{
+                    var host=new System.Web.Script.Serialization.JavaScriptSerializer{RecursionLimit=16}.Deserialize<Map>(raw);
+                    if(host.Rows("browsers").Any(b=>b.S("id")=="chrome"))return true;
+                }catch(ArgumentException){}catch(InvalidOperationException){}
+            }
+            return false;
+        }
+        private static string BrowserLabel(Chat t)
+        {
+            if(t.BrowserHostMissing)return L.T("未能连接浏览器服务，可到官方继续","Browser unavailable. Continue in the Codex app.");
+            if(t.ChromeObserved)return L.T("本轮已发现 Chrome，网站登录状态待核对","Chrome was available this turn. Check site sign-in separately.");
+            if(t.ChromePluginFolder==t.Folder)return L.T("已发现插件，浏览器连接待核对","Plugin found. Browser access hasn’t been verified.");
+            return L.T("引用插件时检查，或到官方继续","Check for the plugin or continue in Codex.");
+        }
         private void ChromeStatus(Chat t)
         {
             var control=B("Chrome");
             control.Content=t.BrowserHostMissing?"Chrome ! ▾":"Chrome ▾";
-            control.ToolTip=t.BrowserHostMissing?HostHint:L.T("引用已安装的 Chrome 插件，或在官方客户端继续","Use the installed Chrome plugin or continue in the Codex app");
+            control.ToolTip=t.BrowserHostMissing?HostHint:BrowserLabel(t);
             control.Background=Paint(t.BrowserHostMissing?"#FFD884":"#DBDCD9");
             control.Foreground=Paint(t.BrowserHostMissing?"#643000":"#184942");
         }
@@ -63,7 +86,7 @@ namespace DeskRewind
             var t=active;
             if(t==null)return;
             var menu=new ContextMenu{PlacementTarget=B("Chrome"),Placement=PlacementMode.Top};
-            if(t.BrowserHostMissing)menu.Items.Add(new MenuItem{Header=L.T("上次未能连接浏览器服务","Last attempt to connect to the browser failed"),IsEnabled=false});
+            menu.Items.Add(new MenuItem{Header=BrowserLabel(t),IsEnabled=false});
             var insert=new MenuItem{Header=L.T("在本工位引用 @Chrome","Mention @Chrome in this chat"),IsEnabled=!t.Sending&&!t.Steering};
             insert.Click+=delegate{AddChrome(t);};menu.Items.Add(insert);
             menu.Items.Add(new Separator());
@@ -88,6 +111,7 @@ namespace DeskRewind
             if(shutting||t!=active||service!=pipe||t.Folder!=folder||Draft.IsReadOnly)return;
             var chrome=entries.FirstOrDefault(e=>e.Path==ChromePlugin);
             if(chrome==null){Message(L.T("没有可用的官方 Chrome 插件。可从 Chrome 菜单在官方客户端继续。","No Chrome plugin available. Open the Chrome menu to continue in the Codex app."));return;}
+            t.ChromePluginFolder=folder;ChromeStatus(t);
             string token=InsertToken(t,chrome);
             if(!Draft.Text.Contains(token)){
                 int caret=Draft.CaretIndex;

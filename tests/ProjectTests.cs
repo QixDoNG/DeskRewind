@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace DeskRewind
@@ -174,14 +176,152 @@ namespace DeskRewind
             Check(!target.Current(old,changed)&&changed.Items.All(x=>x.ServerId==""),"no guessing across changed assignments, duplicate IDs or multiple hosts");
             Console.WriteLine("PASS two-way project identity, independent and remote threads, metadata conflicts and move detection.");
         }
+        internal void RenderDraftProject(string path)
+        {
+            Sample();NewChat();
+            var p=projects.Items.First();
+            SetDraftProject(active,p,p.Roots.First());
+            Ui<TextBox>("DraftTitle").Text=L.T("黄昏的城堡","Castle at dusk");
+            Draft.Text=L.T("试试暖色的天空和冷色的城墙，看看远处的塔楼能不能再清楚些。",
+                "Try a warm sky and cooler walls. Can we make the distant towers stand out a little more?");
+            Layout(1130,780);Layout(1130,780);
+            var box=(FrameworkElement)Ui<Grid>("DraftOptions").Parent;
+            var bmp=new RenderTargetBitmap((int)Math.Ceiling(box.ActualWidth),(int)Math.Ceiling(box.ActualHeight),96,96,PixelFormats.Pbgra32);
+            var visual=new DrawingVisual();
+            using(var draw=visual.RenderOpen()){
+                var bounds=new Rect(0,0,box.ActualWidth,box.ActualHeight);
+                draw.DrawRectangle(Paint("#D7D8D5"),null,bounds);
+                draw.DrawRectangle(new VisualBrush(box),null,bounds);
+            }
+            bmp.Render(visual);
+            var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
+            using(var stream=System.IO.File.Open(path,System.IO.FileMode.CreateNew,System.IO.FileAccess.Write))png.Save(stream);
+        }
+
+        internal void CheckLocalUpdates()
+        {
+            Sample();Layout(960,670);
+            var open=active;var transcript=open.View;var anchor=transcript.Anchor();
+            Draft.Text="Unfinished message";Draft.Select(2,6);
+            open.Attached=true;open.Permissions="keep";open.Updated=100;
+            string folder=open.Folder;var busy=recent[2];string busyName=busy.Title;
+            var team=TeamKey(open);
+            expanded.Add(team);fullLists.Add(team);
+            var tail=recent.Skip(3).ToArray();
+            var first=recent[1];
+            nextIndex="older-cursor";
+            var page=new System.Collections.Generic.List<Map>{
+                Packet(new{id="newly-indexed",name="Shared title",updatedAt=110,cwd=folder}),
+                Packet(new{id=first.Id,name="Shared title",updatedAt=109,cwd=folder}),
+                Packet(new{id="newly-indexed",name="duplicate",updatedAt=108,cwd=folder}),
+                Packet(new{id=open.Id,name="Edited elsewhere",updatedAt=107,cwd=@"D:\Other",projectId="new-destination"}),
+                Packet(new{id=busy.Id,name="Do not overwrite",updatedAt=106,cwd=@"D:\Moved"})
+            };
+            bool retitle;
+            Check(MergeLocalPages(page,"first-cursor",2,out retitle)&&retitle,"merge changed local metadata");
+            RedrawLocal(retitle);Layout(960,670);
+            Check(recent.Count==tail.Length+4&&recent.Skip(4).SequenceEqual(tail)&&nextIndex=="older-cursor"&&
+                recent[0].Id!=recent[1].Id&&recent[0].Title==recent[1].Title,"paged tail, cursor and same titles");
+            Check(open==active&&active.View==transcript&&transcript.Anchor()==anchor&&Draft.Text=="Unfinished message"&&
+                Draft.SelectionStart==2&&Draft.SelectionLength==6&&expanded.Contains(team)&&fullLists.Contains(team),"background update leaves reader, draft and groups intact");
+            Check(open.Title=="Edited elsewhere"&&open.Updated==107&&open.Folder==folder&&open.ServerProject==""&&
+                open.Attached&&open.Permissions=="keep"&&busy.Title==busyName&&busy.Live,"no active retarget or live overwrite");
+            Check(!MergeLocalPages(page,"first-cursor",3,out retitle)&&!retitle,"identical index skips redraw");
+
+            int version=indexGeneration,groups=projectGeneration,activity=localActivity;
+            Func<bool> eligible=()=>CurrentLocalPoll(pipe,version,groups,activity);
+            Check(eligible(),"idle poll allowed");
+            explicitIndexToken=1;Check(!eligible(),"manual refresh wins");explicitIndexToken=0;
+            var pending=new Chat("new-pending","Draft"){Sending=true};
+            tabs.Add(pending);
+            Check(!eligible()&&IndexChat(Packet(new{id="pending-id",name="Incoming"}))==null&&
+                !catalog.ContainsKey("pending-id"),"thread/start owns its pending ID");
+            tabs.Remove(pending);
+            MarkLocalRecent(open);
+            Check(!eligible()&&recent[0]==open&&recent.Count(t=>t==open)==1&&open.Updated>107,"local send beats a stale page");
+            activity=localActivity;
+            Ui<TextBox>("Search").Text="shared";searchDelay.Stop();
+            Check(!eligible(),"new search supersedes reply");
+            version=indexGeneration;
+            Check(!eligible(),"active search excluded");
+            Ui<TextBox>("Search").Clear();searchDelay.Stop();
+            Check(!eligible(),"old search result invalidated after clearing");
+            Console.WriteLine("PASS local index refresh, page overlap, duplicates, busy tabs, draft, permissions, searches and thread/start race.");
+        }
+
+        private void CheckDraftProjects()
+        {
+            connected=loggedIn=true;prefs.Projects=true;
+            const string shared=@"D:\Shared",alt=@"D:\Alt",port=@"D:\Harbor";
+            var desktop=Packet(new Map{
+                {"local-projects",new {a=new {name="Art",rootPaths=new[]{shared}},b=new {name="Art",rootPaths=new[]{shared,alt}}}},
+                {"app-server-project-id-by-legacy-project-id-by-host",new {host=new {a="sa",b="sb"}}}
+            });
+            projects=ProjectCatalog.Parse(desktop);
+            projects.IncludeServerProjects(new[]{
+                Packet(new{id="sa",name="Art",roots=new[]{new{path=shared}}}),
+                Packet(new{id="sy",name="Harbor",roots=new[]{new{path=port}}}),
+                Packet(new{id="bad",name="Broken",roots=new[]{"invalid"}}),
+                Packet(new{id="sz",name="Unused",roots=new[]{new{path=@"D:\Unused"}}})
+            });
+            var a=projects.Find("a");var b=projects.Find("b");var y=projects.Find("sy");
+            Check(projects.Additional.Count==2&&y.ServiceOnly&&projects.Find("sa")==a,"server projects share the desktop ID map");
+            var first=new Chat("first","Solo"){Folder=@"D:\Chats\2026-01-01\title"};
+            var old=new Chat("old","Old"){Folder=port};
+            recent.AddRange(new[]{first,old,new Chat("dir","Other"){Folder=@"D:\Folder"},new Chat("last","Solo")});
+            Repaint();Layout(1040,720);
+            var list=Ui<StackPanel>("Library").Children.Cast<UIElement>().ToList();
+            Check(list.Take(4).All(x=>x is DockPanel)&&!list.Skip(4).OfType<DockPanel>().Any()&&
+                list.IndexOf(treeRows[first])>=4&&TeamKey(old)=="p:sy"&&MembershipLabel(old).Contains(L.T("按目录","Folder match")),
+                "projects and folder headings precede singles regardless of recency");
+            NewChat();var draft=active;string parent=draft.ParentFolder;
+            Ui<TextBox>("DraftTitle").Text="Sunset";Draft.Text="Keep these notes";
+            draft.Files.Add(new AttachedFile(@"D:\sample.pdf"));
+            var menu=DraftProjectsMenu(draft);
+            var items=menu.Items.OfType<MenuItem>().ToList();
+            var simple=items.Single(m=>m.Tag==a);
+            var multi=items.Single(m=>m.Tag==b);
+            var extra=items.Single(m=>m.Tag==y);
+            Check(!items.Any(m=>m.Tag==projects.Find("sz"))&&items.Any(m=>m.Items.OfType<MenuItem>().Any(x=>x.Tag==projects.Find("sz")))&&
+                ((TextBlock)simple.Header).Text!=((TextBlock)multi.Header).Text,"only unused projects in More, distinct names for shared roots");
+            Action<MenuItem> click=item=>item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            click(simple);
+            Check(TeamKey(draft)=="p:a"&&draft.Folder==shared&&Txt("DraftProjectName").Text=="Art","choose desktop project from composer");
+            click((MenuItem)multi.Items[1]);
+            Check(TeamKey(draft)=="p:b"&&draft.Folder==alt&&Api.StartParams(draft.Folder,draft.DraftProject.ServerId).S("projectId")=="sb","explicit choice of root and ID");
+            recent.AddRange(Enumerable.Range(1,7).Select(i=>new Chat("past"+i,"Past"){ServerProject="sy",Folder=port}));
+            click(extra);Layout(930,680);
+            Check(TeamKey(draft)=="p:sy"&&treeRows[draft].Parent!=null&&Txt("ParentText").Text==port&&
+                Ui<TextBox>("DraftTitle").ActualWidth>40&&B("DraftProject").ActualWidth>50,"active draft stays visible in a big project");
+            var member=new Chat("created","New"){Folder=port,ServerProject="sy"};
+            Check(new ProjectTarget(member,projects).Current(member,ProjectCatalog.Parse(desktop)),"server-only ID survives local handoff");
+            draft.Sending=true;click(simple);draft.Sending=false;
+            Check(draft.DraftProject==y,"locked for send");
+            click(items[0]);
+            Check(draft.DraftProject==null&&draft.Folder==""&&draft.ParentFolder==parent&&active==draft&&
+                draft.DraftTitle=="Sunset"&&Draft.Text=="Keep these notes"&&draft.Files.Count==1&&
+                old.ServerProject==""&&!projects.HasAssignment(old.Id),"restore independent draft without changing content or old threads");
+            BindDraft(draft,@"D:\Mine");click(simple);click(extra);click(items[0]);
+            Check(draft.Folder==@"D:\Mine"&&draft.DraftProject==null,"restore hand-picked folder when leaving a project");
+            CreateDraft(shared,a.Id);click(extra);
+            Check(active!=draft&&active.DraftProject==a&&draft.DraftProject==null,"project shortcut and stale menu isolation");
+            projects=ProjectCatalog.Parse(desktop);
+            SetDraftProject(active,y,port);
+            Check(active.DraftProject==a,"removed project cannot be selected");
+            projects.IncludeServerProjects(new[]{Packet(new{id="s1",name="One",roots=new[]{new{path=port}}}),
+                Packet(new{id="s2",name="Two",roots=new[]{new{path=port}}})});
+            Check(projects.ExactAdditionalRoot(port)==null,"ambiguous folder is not a membership");
+            Console.WriteLine("PASS grouped project headers, draft project picker, ID/root selection, fallback, draft safety and handoff.");
+        }
         private void CheckProjects()
         {
+            new Studio(true).CheckDraftProjects();
             new Studio(true).CheckHandoff();
             new Studio(true).CheckStandaloneRows();
             Check(TriggerAt("hi@example.com",14)<0&&TriggerAt("参考@图",4)==2&&TriggerAt("＠",1)==0,"at trigger");
             var chromeSeat=new Chat(Guid.NewGuid().ToString("D"),"sample"){Draft="private draft"};
             var chromeToken=InsertToken(chromeSeat,new MentionChoice{Kind="plugin",Name="Chrome",Path=ChromePlugin});
-            var chromeInput=Packet(TurnInput(chromeSeat,chromeToken+" sample","")).Rows("input").ToArray();
+            var chromeInput=Packet(TurnInput(chromeSeat,chromeToken+" sample")).Rows("input").ToArray();
             Check(chromeInput[0].S("text")=="@Chrome sample"&&chromeInput[1].S("path")==ChromePlugin,"explicit Chrome mention");
             Check(OfficialLink(chromeSeat)=="codex://threads/"+chromeSeat.Id&&ChromeText(chromeToken+" sample")=="@Chrome sample","safe official link");
             chromeSeat.Live=true;Check(OfficialLink(chromeSeat)==null&&OfficialLink(new Chat("x?prompt=no","bad"))==null,"no handoff on busy or invalid id");
@@ -196,10 +336,10 @@ namespace DeskRewind
             var file=new MentionChoice{Kind="file",Path=@"D:\资料 图\配色.png",Name="配色.png"};
             var test=new Chat("fake","test"){Turn="turn1"};
             string line=InsertToken(test,tag)+" "+InsertToken(test,app)+" "+InsertToken(test,file);
-            var request=Packet(TurnInput(test,line,""));
+            var request=Packet(TurnInput(test,line));
             Check(request.Rows("input").First().S("text").Contains("$sample $my-app")&&request.Rows("input").First().S("text").Contains(file.Path)&&
                 request.Rows("input").Count()==3&&request.Rows("input").Last().S("path")=="app://demo","at payload");
-            Check(Packet(SteerInput(test,line,"")).Rows("input").Count()==3&&Packet(TurnInput(active,line,"")).Rows("input").Count()==1,"steer and separate seats");
+            Check(Packet(SteerInput(test,line)).Rows("input").Count()==3&&Packet(TurnInput(active,line)).Rows("input").Count()==1,"steer and separate seats");
             Draft.Text="参考@图";Draft.CaretIndex=4;mentionStart=2;choices.Add(file);mentionFilter="全部";
             DisplayMentions();PickMention(0);Check(Draft.Text.Contains(file.Path),"mention inserts selection");Draft.Clear();
             Console.WriteLine("PASS mention triggers, candidate insertion, structured inputs, isolation and steering.");

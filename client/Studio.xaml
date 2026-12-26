@@ -38,12 +38,13 @@
     <DockPanel Background="{StaticResource Marine}" Height="42">
      <Image Name="Logo" Width="32" Height="32" Margin="6,0,0,0" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
      <Button Name="LanguageChoice" DockPanel.Dock="Right" Content="中 / EN" AutomationProperties.Name="Language / 语言" ToolTip="Language / 语言" FontSize="12" FontWeight="SemiBold" Margin="2,7,7,7" Padding="5,1" Background="#E1F1FB" Foreground="#10345B"/>
-     <TextBlock DockPanel.Dock="Right" Text="v0.5.0" FontFamily="Consolas" Foreground="#D2F6FF" FontSize="11" VerticalAlignment="Center" Margin="0,0,3,0"/>
+     <TextBlock DockPanel.Dock="Right" Text="v0.6.2" FontFamily="Consolas" Foreground="#D2F6FF" FontSize="11" VerticalAlignment="Center" Margin="0,0,3,0"/>
      <TextBlock Text="DeskRewind" Foreground="White" FontSize="15.5" FontWeight="Bold" FontFamily="Tahoma" VerticalAlignment="Center" Margin="6,0,0,0"/>
     </DockPanel>
     <DockPanel Margin="0,7,0,6" Height="37">
-     <Button Name="Dot" DockPanel.Dock="Right" Width="79" Margin="5,0,0,0" Background="#FFF2BA" Foreground="#292651" FontFamily="Tahoma" FontWeight="Bold" FontSize="14" Content="●  Dot" ToolTip="{DynamicResource UI.DotToolTip}"/>
-     <Button Name="New" FontWeight="Bold" Content="{DynamicResource UI.NewContent}" ToolTip="{DynamicResource UI.NewToolTip}"/>
+     <Button Name="Skydive" DockPanel.Dock="Right" Width="82" Margin="4,0,0,0" Background="#C7EADF" Foreground="#14483F" Padding="3,4" FontFamily="Tahoma" FontSize="13" FontWeight="Bold" Content="Skydive ↗" ToolTip="{DynamicResource UI.SkydiveTip}" AutomationProperties.Name="{DynamicResource UI.SkydiveTip}"/>
+     <Button Name="Dot" DockPanel.Dock="Right" Width="62" Padding="2,4" Margin="4,0,0,0" Background="#FFF2BA" Foreground="#292651" FontFamily="Tahoma" FontWeight="Bold" FontSize="14" Content="●  Dot" ToolTip="{DynamicResource UI.DotToolTip}"/>
+     <Button Name="New" FontWeight="Bold" Padding="3,4" Content="{DynamicResource UI.NewContent}" ToolTip="{DynamicResource UI.NewToolTip}"/>
     </DockPanel>
     <Button Name="ProgressButton" Background="#DDEBFF" Foreground="#142F74" HorizontalContentAlignment="Stretch" Margin="0,0,0,6" Height="35" Padding="9,2" ToolTip="{DynamicResource UI.ProgressButtonToolTip}" AutomationProperties.Name="{DynamicResource UI.ProgressButtonAccessibleName}" AutomationProperties.AcceleratorKey="Ctrl+G">
      <DockPanel>
@@ -62,9 +63,10 @@
     </Border>
     <DockPanel Margin="0,8,0,0" Height="30">
      <Button Name="Refresh" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" Padding="8,4" ToolTip="{DynamicResource UI.RefreshToolTip}"/>
-     <Button Name="Projects" FontWeight="SemiBold" Content="{DynamicResource UI.ProjectsContent}" Padding="12,3"/>
-     <Button Name="Recents" Content="{DynamicResource UI.RecentsContent}" Padding="12,3"/>
-     <TextBlock Name="Count" Foreground="#484D5A" FontSize="11" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center"/>
+     <Button Name="CollapseProjects" DockPanel.Dock="Right" Content="⊟" Width="30" Padding="3,1" Margin="0,0,4,0" FontFamily="Segoe UI Symbol" FontSize="17" ToolTip="{DynamicResource UI.CollapseTip}" AutomationProperties.Name="{DynamicResource UI.CollapseTip}"/>
+     <Button Name="Projects" FontWeight="SemiBold" Content="{DynamicResource UI.ProjectsContent}" Padding="8,3"/>
+     <Button Name="Recents" Content="{DynamicResource UI.RecentsContent}" Padding="8,3"/>
+     <TextBlock Name="Count" TextTrimming="CharacterEllipsis" Foreground="#484D5A" FontSize="11" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center"/>
     </DockPanel>
    </StackPanel>
    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="#E0E0EB" Padding="0,6,0,0">
@@ -79,6 +81,14 @@
        <TextBlock Name="QuotaStamp" Text="{DynamicResource UI.QuotaStampText}" FontSize="11.5" Foreground="#787990" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
       </StackPanel>
      </Border>
+     <Button Name="CloudStatus" Template="{StaticResource Flat}" Background="#EBF5FF" Padding="7,4,6,4" Margin="0,0,0,4" HorizontalContentAlignment="Stretch" Visibility="Collapsed">
+      <DockPanel>
+       <ContentControl Name="CloudIcon" VerticalAlignment="Center" Margin="0,0,5,0"/>
+       <TextBlock Name="CloudCaption" FontSize="12" FontWeight="Bold" Foreground="#11416A" VerticalAlignment="Center"/>
+       <TextBlock DockPanel.Dock="Right" Text="⌄" FontSize="13" Margin="4,0,0,0" Foreground="#265079"/>
+       <TextBlock Name="CloudTime" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" FontSize="11.5" VerticalAlignment="Center"/>
+      </DockPanel>
+     </Button>
      <DockPanel Name="CompatibilityRow" Background="#F1F1EF" Margin="0,0,0,4" Height="27">
       <Button Name="CompatibilityRefresh" DockPanel.Dock="Right" ToolTip="{DynamicResource UI.CompatibilityRefreshToolTip}" FontFamily="Segoe MDL2 Assets" FontSize="12" Content="&#xE72C;" Padding="8,3"/>
       <Button Name="CompatibilityDetails" Template="{StaticResource Flat}" Background="Transparent" Padding="7,2,3,2" HorizontalContentAlignment="Stretch">
@@ -102,7 +112,7 @@
    <ScrollViewer Name="ProjectScroll" BorderThickness="2,2,1,1" BorderBrush="#898E95" Background="White" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="Library"/></ScrollViewer>
   </DockPanel>
  </Border>
- <DockPanel Grid.Column="1" Name="ConversationPane" LastChildFill="True">
+ <DockPanel Grid.Column="1" Name="ConversationPane" Background="Transparent" LastChildFill="True">
   <Border DockPanel.Dock="Top" BorderThickness="0">
    <UniformGrid Name="Tabs" Rows="1" Height="47" Margin="0,0,0,0"/>
   </Border>
@@ -139,19 +149,23 @@
   <StackPanel DockPanel.Dock="Bottom" Margin="8,5,8,6">
    <StackPanel Name="QueueBar" Visibility="Collapsed"/>
    <Grid Name="DraftOptions" Visibility="Collapsed" Margin="0,0,0,6">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="3*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="4*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <TextBlock Text="{DynamicResource UI.TitleLabelText}" Margin="5,0,7,0" FontSize="13" VerticalAlignment="Center"/>
-    <Border Grid.Column="1" Background="White" BorderBrush="#626568" BorderThickness="1,1,0,0" Padding="5,2">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="3*" MinWidth="102" MaxWidth="205"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="3*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="4*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock Text="{DynamicResource UI.DraftProjectLabel}" Margin="2,0,5,0" FontSize="13" VerticalAlignment="Center"/>
+    <Button Grid.Column="1" Name="DraftProject" Padding="7,4" HorizontalContentAlignment="Stretch" Margin="0,0,4,0" Foreground="#19376F">
+     <DockPanel><TextBlock DockPanel.Dock="Right" Text=" ▾" FontSize="13"/><TextBlock Name="DraftProjectName" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></DockPanel>
+    </Button>
+    <TextBlock Grid.Column="2" Text="{DynamicResource UI.TitleLabelText}" Margin="5,0,7,0" FontSize="13" VerticalAlignment="Center"/>
+    <Border Grid.Column="3" Background="White" BorderBrush="#626568" BorderThickness="1,1,0,0" Padding="5,2">
      <Grid>
       <TextBlock Name="TitleHint" Text="{DynamicResource UI.TitleHintText}" FontSize="12" Foreground="#76787D" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       <TextBox Name="DraftTitle" AutomationProperties.Name="{DynamicResource UI.DraftTitleAccessibleName}" FontSize="13" MaxLength="60" ToolTip="{DynamicResource UI.DraftTitleToolTip}"/>
      </Grid>
     </Border>
-    <TextBlock Grid.Column="2" Name="PathLabel" Text="{DynamicResource UI.PathLabelText}" Margin="12,0,6,0" VerticalAlignment="Center" FontSize="13"/>
-    <Button Grid.Column="3" Name="ParentFolder" Padding="6,4" HorizontalContentAlignment="Stretch" ToolTipService.ShowOnDisabled="True">
+    <TextBlock Grid.Column="4" Name="PathLabel" Text="{DynamicResource UI.PathLabelText}" Margin="12,0,6,0" VerticalAlignment="Center" FontSize="13"/>
+    <Button Grid.Column="5" Name="ParentFolder" Padding="6,4" HorizontalContentAlignment="Stretch" ToolTipService.ShowOnDisabled="True">
      <DockPanel><TextBlock DockPanel.Dock="Right" Text=" …"/><TextBlock Name="ParentText" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></DockPanel>
     </Button>
-    <Button Grid.Column="4" Name="SaveParent" Content="{DynamicResource UI.SaveParentContent}" Margin="5,0,0,0" Padding="7,4"/>
+    <Button Grid.Column="6" Name="SaveParent" Content="{DynamicResource UI.SaveParentContent}" Margin="5,0,0,0" Padding="7,4"/>
    </Grid>
    <Grid Name="Composer">
     <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -184,12 +198,17 @@
      <Grid>
      <Border BorderBrush="#737580" BorderThickness="2,2,1,1" Background="White" Padding="9,6">
       <DockPanel>
-       <Button DockPanel.Dock="Top" Name="Attachment" Visibility="Collapsed" HorizontalAlignment="Left" Padding="7,4" Foreground="#1D3982" Background="#E6F1FC"/>
+       <ScrollViewer DockPanel.Dock="Top" Name="FileTray" Visibility="Collapsed" MaxHeight="66" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <WrapPanel Name="FileChips"/>
+       </ScrollViewer>
        <Grid>
         <TextBlock Name="Placeholder" Text="{DynamicResource UI.PlaceholderText}" Foreground="#777E8C" Margin="3,3,0,0"/>
         <TextBox Name="Draft" TextWrapping="Wrap" MinHeight="48" MaxHeight="126" FontSize="15" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" VerticalContentAlignment="Top"/>
        </Grid>
       </DockPanel>
+     </Border>
+     <Border Name="DropHint" Visibility="Collapsed" IsHitTestVisible="False" Background="#F1FFF2" BorderThickness="2" BorderBrush="#16715D" Padding="10">
+       <TextBlock Name="DropLabel" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="14" FontWeight="Bold" Foreground="#12594A"/>
      </Border>
      <Border Name="EffortOutline" IsHitTestVisible="False" BorderThickness="5,2,2,2"/>
      </Grid>

@@ -44,13 +44,16 @@ namespace DeskRewind
         private async void Submit(Chat t,QueuedMessage queued=null)
         {
             if(!connected||preview||t.Sending||t.Steering||t.Live||t.Reading||!t.Ready||t.Unknown||t.Prompts.Count>0||shutting)return;
-            if(Pasting(t)){Message(L.T("正在处理图片，请稍后再发送。","The image is still being processed. Wait before sending."));return;}
+            if(Pasting(t)){Message(L.T("正在添加附件，请稍后发送。","Wait for the attachments to finish loading."));return;}
             if(!loggedIn)return;
             if(checkingModels){Message(L.T("请稍候，正在检查服务模型。","Checking which models are available…"));return;}
-            if(queued==null&&MissingModel&&t.Model==""){Message(L.T("请先选择这个工位使用的模型。","Choose a model for this tab."));ChooseModel(t);return;}
-            string text=queued==null?t.Draft.Trim():queued.Text,image=queued==null?t.Image:queued.Image;
-            if(text==""&&image==""){Message(L.T("先输入消息或附上一张图片。","Type a message or attach an image."));return;}
-            if(image!=""&&!File.Exists(image)){if(t==active)Message(L.T("图片已移动，请重新选择。","The image has moved. Choose it again."));return;}
+            if(queued==null&&NeedsModelChoice(t)){Message(L.T("请先选择这个工位使用的模型。","Choose a model for this tab."));ChooseModel(t);return;}
+            if(queued!=null&&(t.ReviewDestination||queued.Unconfirmed||!SupportsQueuedModel(queued.Input)))return;
+            string text=queued==null?t.Draft.Trim():queued.Text;
+            var files=queued==null?t.Files.ToArray():queued.Files;
+            if(text==""&&files.Length==0){Message(L.T("先输入消息或添加附件。","Type a message or attach a file."));return;}
+            if(!FilesReady(t,files))return;
+            if(!ConfirmDestinationChange(t))return;
             bool riskAccepted=false;
             if(t.External){
                 if(queued!=null||!ConfirmConcurrent(t))return;
@@ -69,6 +72,7 @@ namespace DeskRewind
                     L.T("\n思考强度    ","\nReasoning effort    ")+EffortName(EffectiveEffort(t,ActiveModel(t)))+L.T("\n沿用本机权限与审批设置，可能执行命令、修改文件并消耗账户额度。部分桌面专属工具可能不可用。是否发送？","\nCodex will use your existing permissions and approval settings. It may run commands, edit files and use quota. Some desktop tools may be unavailable.\n\nSend this message?"),
                     L.T("确认工作目录和对话","Confirm chat and working folder"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             }
+            var delivery=PrepareDelivery(t,queued,text);
             t.Sending=true;t.Detail=L.State("正在连接…","Connecting…");Repaint();
             bool submitted=false,accepted=false;
             try
@@ -85,7 +89,7 @@ namespace DeskRewind
                         if(create){
                             try{
                                 t.Folder=await System.Threading.Tasks.Task.Run(()=>ReserveFolder(t.ParentFolder,title));
-                                t.Independent=true;
+                                t.Independent=destination=="";
                             }catch(Exception){
                                 t.Detail=L.State("无法新建工作目录","Can’t create folder");
                                 if(t==active)Message(L.T("请检查目录权限、路径长度和磁盘连接，或更换上级目录。草稿已保留。","Check folder permissions, path length and drive access, or choose another parent folder. Your draft is safe."));
@@ -102,13 +106,13 @@ namespace DeskRewind
                         if(prefs.Aliases.ContainsKey(original)){prefs.Aliases[next]=prefs.Aliases[original];prefs.Aliases.Remove(original);}
                         if(prefs.Colors.ContainsKey(original)){prefs.Colors[next]=prefs.Colors[original];prefs.Colors.Remove(original);}
                         if(prefs.Roles.ContainsKey(original)){prefs.Roles[next]=prefs.Roles[original];prefs.Roles.Remove(original);}
-                        prefs.LocalTeams.Remove(original);t.DraftProjectId="";
+                        prefs.LocalTeams.Remove(original);t.DraftProject=null;t.UnassignedFolder="";
                         if(t.Independent)prefs.Independent[next]=true;
                         if(t.HighlightDraft){prefs.Highlights[next]=true;t.HighlightDraft=false;}
                         if(!String.IsNullOrWhiteSpace(t.DraftTitle))prefs.Aliases[next]=title;
                         t.Id=next;t.Title=title;catalog[t.Id]=t;
                         t.View=new Transcript();if(t==active)Ui<Border>("Body").Child=t.View;
-                        if(Query=="")recent.Insert(0,t);
+                        MarkLocalRecent(t);
                     }
                     else
                     {
@@ -124,20 +128,27 @@ namespace DeskRewind
                     UpdateFolder(t,opened.S("cwd")!=""?opened.S("cwd"):opened.M("thread").S("cwd"));
                     if(opened.M("thread").M("status").S("type")=="active")
                     {t.External=true;t.Detail=L.State("检测到任务，未发送","Not sent. Another task is running");return;}
+                    RememberPermissions(t,opened);
                     t.Attached=true;
                 }
                 if(shutting)return;
                 if(target!=null&&!target.Current(t,projects))throw new ProjectMismatch();
+                if(!FilesReady(t,files))return;
+                CheckDelivery(t,delivery);
                 t.View.BeginWork();t.Streams.Clear();
                 t.Completed=false;t.External=false;t.Detail=L.State("等待响应","Waiting for a response");t.Turn="";t.Live=true;submitted=true;t.View.Bottom();
-                var start=await pipe.Call("turn/start",queued==null?TurnInput(t,text,image):queued.Input,60000);
+                var start=await pipe.Call("turn/start",delivery.Request,60000);
+                ConfirmDelivery(t,delivery,start);
                 accepted=true;
                 if(t.Live)t.Turn=start.M("turn").S("id");
-                if(queued==null){
-                    t.Draft="";t.Mentions.Clear();SentAttachment(t);
-                    if(t==active){editing=true;Draft.Clear();editing=false;}
-                }else SentQueuedPaste(t,image);
-                if(Query==""&&recent.Remove(t))recent.Insert(0,t);
+                if(queued==null)AcceptDraft(t,delivery);
+                else SentFiles(t,files);
+                MarkLocalRecent(t);
+            }
+            catch(DeliveryHold error)
+            {
+                t.Detail=L.State("未发送，请核对","Not sent. Check settings");
+                if(t==active)Message(error.Message);else t.Notice=t.Detail;
             }
             catch(ProjectMismatch error)
             {
@@ -147,7 +158,7 @@ namespace DeskRewind
             catch(Exception error)
             {
                 t.Live=false;
-                t.Unknown=submitted&&!(error is RpcFault);
+                if(submitted&&!(error is RpcFault))MarkDeliveryUnknown(t,delivery);
                 t.Detail=t.Unknown?L.State("发送状态未知，请重新读取","Delivery unknown. Reload before trying again"):L.State("未发送，已保留草稿","Not sent. Draft kept");
                 if(t==active)Message(Json.Error(error));else t.Notice=L.State("需要检查","Check task");
             }
@@ -177,11 +188,13 @@ namespace DeskRewind
             {
                 string method=packet.S("method");
                 var p=packet.M("params");
+                if(method=="account/updated"&&packet.Get("id")==null){OnAccountNotification();return;}
+                if(method=="model/list/changed"&&packet.Get("id")==null){RequestModelRefresh();return;}
                 if(method=="account/rateLimits/updated"&&packet.Get("id")==null){ScheduleQuotaRefresh();return;}
                 Chat t;catalog.TryGetValue(p.S("threadId"),out t);
                 if(packet.Get("id")!=null)
                 {
-                    if(t==null||!t.Attached||!t.Live||!Supported(method)||
+                    if(t==null||!t.Attached||!t.Live||!Supported(method)||t.Signals.Retired(p.S("turnId"))||
                         (t.Turn!=""&&p.S("turnId")!=""&&p.S("turnId")!=t.Turn))
                     {
                         Decline(packet);
@@ -191,16 +204,18 @@ namespace DeskRewind
                     t.Prompts.Add(packet);PauseQueue(t);Repaint();return;
                 }
                 if(t==null)return;
+                if(TaskSignal(t,method,p))return;
                 if(method=="thread/project/updated"){
                     if(p.ContainsKey("projectId")&&t.ServerProject!=p.S("projectId")){
                         t.ServerProject=p.S("projectId");
-                        if(t.HasQueue)PauseQueue(t);
+                        DestinationChanged(t);
                         if(!t.Busy)t.Attached=false;
                         Repaint();
                     }
                     return;
                 }
                 if(method=="thread/settings/updated"){
+                    ObservePermissions(t,p.M("threadSettings"));
                     UpdateFolder(t,p.M("threadSettings").S("cwd"));return;
                 }
                 if(!t.Attached||t.View==null)return;
@@ -212,7 +227,7 @@ namespace DeskRewind
                 string turnId=p.S("turnId");if(turnId=="")turnId=p.M("turn").S("id");
                 if(t.Turn!=""&&turnId!=""&&turnId!=t.Turn)return;
                 if(method=="turn/started")
-                {t.BeginProgress();t.Completed=false;t.BrowserHostMissing=false;t.Turn=turnId;t.Detail=L.State("执行中","Running");Repaint();return;}
+                {t.BeginProgress();t.Completed=false;t.BrowserHostMissing=false;t.ChromeObserved=false;t.Turn=turnId;t.Detail=L.State("执行中","Running");Repaint();return;}
                 if(method=="turn/plan/updated"){t.ObservePlan(p);ProgressChanged();return;}
                 if(method=="item/agentMessage/delta")
                 {
@@ -236,6 +251,9 @@ namespace DeskRewind
                             browser?L.State("浏览器操作","Browser"):L.T("工具  ","Tool  ")+toolName;
                         if(type=="fileChange")
                             t.Changes[key]=String.Join("\n\n",item.Rows("changes").Select(c=>c.S("path")+"\n"+c.S("diff")));
+                        if(method=="item/completed"&&browser&&ChromeAvailable(item)){
+                            t.ChromeObserved=true;t.BrowserHostMissing=false;
+                        }
                         if(method=="item/completed"&&!t.BrowserHostMissing&&BrowserHostFailed(item)){
                             t.BrowserHostMissing=true;
                             t.View.RecordCaption(key,"system",()=>HostHint);
@@ -261,6 +279,7 @@ namespace DeskRewind
                     t.Live=false;t.Turn="";t.Prompts.Clear();t.Streams.Clear();t.Changes.Clear();
                     t.Completed=turn.S("status")=="completed";FinishAttachment(t);QueueAfterTurn(t,t.Completed);
                     t.Detail=t.Completed?L.State("本轮完成","Done"):turn.S("status")=="interrupted"?L.State("已停止","Stopped"):L.State("本轮失败","Failed");
+                    if(t.Unknown)t.Detail=L.State("补充消息送达待核对，请重新读取","Reload to verify delivery of your update");
                     if(turn.S("status")=="failed")t.View.AppendCaption("error-"+turnId,"system",()=>L.T("本轮失败。请检查模型访问、登录、权限和网络。","This task failed. Check model access, sign-in, permissions and your connection."));
                     if(t!=active)t.Notice=t.Detail;else Message(t.Detail);
                     Repaint();

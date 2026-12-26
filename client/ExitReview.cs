@@ -52,9 +52,10 @@ namespace DeskRewind
                 if(t.Sending&&t.QueueSending!=null&&t.Outbox.Contains(t.QueueSending))pending--;
                 if(pending>0)seat.Queue=(t.QueuePaused?L.T("队列暂停 ","Paused · "):L.T("排队 ","Queued · "))+pending+L.T(" 条","");
                 if(t.Draft!="")seat.Draft=String.IsNullOrWhiteSpace(t.Draft)?L.T("空白草稿","Blank draft"):L.T("文字草稿","Text draft");
-                if(t.Image!="")seat.Draft=seat.Draft==""?L.T("图片草稿","Image draft"):seat.Draft+L.T("＋图片"," + image");
+                if(t.Files.Any(f=>!f.Image))seat.Draft=(seat.Draft==""?"":seat.Draft+L.T("＋"," + "))+L.Count(t.Files.Count," 个附件","attachment");
+                else if(t.Files.Count>0)seat.Draft=seat.Draft==""?L.T("图片草稿","Image draft"):seat.Draft+L.T("＋图片"," + image");
                 if(seat.Draft==""&&t.HasDraft)seat.Draft=L.T("标题草稿","Title only");
-                if(pasting)seat.Paste=L.T("正在粘贴图片","Pasting image");
+                if(pasting)seat.Paste=L.T("正在添加附件","Attaching files");
                 result.Add(seat);
             }
             return result;

@@ -71,11 +71,11 @@ namespace DeskRewind
                 "ThreadResumeParams +threadId +excludeTurns","ThreadReadParams +threadId +includeTurns",
                 "ThreadListParams +limit +useStateDbOnly includedThreadIds cursor cwd sortKey sortDirection searchTerm"+(experimental?" projectId":""),
                 "ThreadTurnsListParams +threadId +limit +itemsView +sortDirection cursor",
-                "TurnStartParams +threadId +input effort model","TurnSteerParams +threadId +expectedTurnId +input",
+                "TurnStartParams +threadId +input effort model clientUserMessageId","TurnSteerParams +threadId +expectedTurnId +input clientUserMessageId",
                 "TurnInterruptParams +threadId +turnId","ModelListParams limit cursor","GetAccountParams +refreshToken"
             })Fields(v,spec,missing,true);
             foreach(string spec in new[]{
-                "Thread id cwd projectId status turns name preview","ThreadStartResponse thread cwd","ThreadResumeResponse thread cwd",
+                "Thread id cwd projectId status turns name preview","ThreadStartResponse thread cwd approvalPolicy approvalsReviewer sandbox","ThreadResumeResponse thread cwd approvalPolicy approvalsReviewer sandbox",
                 "ThreadReadResponse thread","ThreadListResponse data nextCursor","ThreadTurnsListResponse data nextCursor",
                 "Turn id status items","TurnStartResponse turn","TurnSteerResponse turnId",
                 "ModelListResponse data","Model id model defaultReasoningEffort supportedReasoningEfforts","ReasoningEffortOption reasoningEffort",

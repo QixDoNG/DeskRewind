@@ -7,26 +7,39 @@ using System.Web.Script.Serialization;
 
 namespace DeskRewind
 {
+    internal enum CompatibilityState { Incomplete, Compatible, Review, Issue }
+
     internal sealed class CompatibilityReport
     {
         public string Day="",Time="",Studio="",Fingerprint="",Engine="",Desktop="",Latest="",AppEntry="",LocalProblem="";
         public string LastEngine="",LastDesktop="",LastRelease="",LastEntry="";
-        public string[] LocalIssues=new string[0],PublicIssues=new string[0];
-        public bool SchemaOk,SmokeOk,ReleaseOk,FeedOk,PublicCompared;
+        public string[] LocalIssues=new string[0],PublicIssues=new string[0],PreviewIssues=new string[0];
+        public bool PreviewCompared,HandoffChecked;
+        public string Preview="";
+        public bool SchemaOk,SmokeAttempted,SmokeOk,ReleaseOk,FeedOk,PublicCompared;
         internal bool Tested{get{return SchemaOk&&SmokeOk&&Engine!=""&&LocalIssues.Length==0;}}
         internal bool Online{get{return FeedOk&&ReleaseOk&&PublicCompared;}}
         internal bool NewRelease{get{return ReleaseCheck.Newer(Latest,Engine);}}
         internal bool EngineChange{get{return (LastEngine!=""&&Engine!=""&&LastEngine!=Engine)||(LastDesktop!=""&&Desktop!=""&&Desktop!=LastDesktop);}}
         internal bool News{get{return (LastEntry!=""&&AppEntry!=""&&LastEntry!=AppEntry)||(LastRelease!=""&&Latest!=""&&LastRelease!=Latest);}}
-        internal int Severity{get{return !Tested?2:!Online||PublicIssues.Length>0||EngineChange||News?1:0;}}
+        // Release dates and version numbers are context, never evidence of a broken API.
+        internal CompatibilityState State{
+            get{
+                if(LocalIssues.Length>0||(SmokeAttempted&&!SmokeOk))return CompatibilityState.Issue;
+                if(PublicIssues.Length>0)return CompatibilityState.Review;
+                if(!Tested||!Online)return CompatibilityState.Incomplete;
+                return CompatibilityState.Compatible;
+            }
+        }
+        internal static string PassedLabel{get{return L.T("兼容正常","Compatible");}}
         internal string Label{
             get{
-                if(!Tested)return L.T("本机需核对","Check setup");
-                if(PublicIssues.Length>0)return L.T("新版接口有变化","API changes");
-                if(!Online)return L.T("在线检查不完整","Partial check");
-                if(EngineChange)return L.T("本机已更新 · 通过","Updated · OK");
-                if(News)return L.T("官方有更新","Release news");
-                return NewRelease?L.T("本机通过 · 有新版","Update available"):L.T("本机通过","Checks passed");
+                switch(State){
+                    case CompatibilityState.Issue:return L.T("兼容异常","Compatibility issue");
+                    case CompatibilityState.Review:return L.T("需要复核","Review needed");
+                    case CompatibilityState.Compatible:return PassedLabel;
+                    default:return L.T("检查未完成","Check incomplete");
+                }
             }
         }
         private static string Names(string[] names)
@@ -37,23 +50,35 @@ namespace DeskRewind
         {
             var b=new StringBuilder();
             b.AppendLine(Day+"  "+Time+"    DeskRewind "+Studio+"    "+Label);
+            if(State==CompatibilityState.Compatible)
+                b.AppendLine(L.T("本机检查通过，所查公开接口也没有发现差异。可继续使用当前版本。","Your local checks passed. The public API checks found no gaps. You can keep using this version."));
+            else if(State==CompatibilityState.Issue)
+                b.AppendLine(L.T("本机有检查未通过。请先暂停受影响的操作，查看下方原因后再刷新。","A local test failed. Pause the affected task, review the results below and run the check again."));
+            else if(State==CompatibilityState.Review)
+                b.AppendLine(L.T("公开版接口有变化。升级 Codex 前，请先核对下方列出的差异。","The published API has changed. Review the differences below before updating Codex."));
+            else
+                b.AppendLine(L.T("本次检查尚无完整结论。请查看未完成的项目，稍后点刷新重试。","Some checks couldn’t finish. See the results below and choose Refresh to try again."));
             b.AppendLine();
             b.AppendLine(L.T("本机 Codex","Local Codex"));
-            b.AppendLine((Desktop!=""?L.T("桌面版 ","Desktop ")+Desktop:L.T("独立安装","Standalone CLI"))+L.T("    引擎 ","    Engine ")+(Engine==""?L.T("未识别","Unknown"):Engine));
+            b.AppendLine((Desktop!=""?L.T("桌面版 ","Desktop ")+Desktop:Engine!=""?L.T("独立安装","Standalone CLI"):"")+L.T("    引擎 ","    Engine ")+(Engine==""?L.T("未识别","Unknown"):Engine));
             if(EngineChange)b.AppendLine(L.T("上次桌面版 ","Previous desktop ")+LastDesktop+L.T("    引擎 ","    Engine ")+LastEngine);
             b.AppendLine(L.T("接口检查    ","API check    ")+(!SchemaOk?L.T("未完成","Incomplete"):LocalIssues.Length==0?L.T("通过，含项目交接","Passed, including project handoff"):L.T("需核对 ","Review ")+Names(LocalIssues)));
-            b.AppendLine(L.T("隔离连接、对话索引与项目列表    ","Isolated connection, chat index and projects    ")+(SmokeOk?L.T("通过","Passed"):L.T("未通过","Failed")));
+            b.AppendLine(L.T("隔离连接、对话索引与项目列表    ","Isolated connection, chat index and projects    ")+(SmokeOk?L.T("通过","Passed"):SmokeAttempted?L.T("未通过","Failed"):L.T("未执行","Not run")));
+            if(HandoffChecked)b.AppendLine(L.T("临时项目交接    共用目录的两个示例项目已按编号区分，未发送消息","Isolated handoff    Verified two projects sharing one folder by ID. No messages sent."));
             if(LocalProblem!="")b.AppendLine(LocalProblem);
             b.AppendLine();
             b.AppendLine(L.T("OpenAI 官方更新","Updates from OpenAI"));
             b.AppendLine(L.T("Codex CLI 正式版    ","Latest stable CLI    ")+(Latest==""?L.T("未能获取","Unavailable"):Latest+(NewRelease?L.T("，高于本机引擎版本"," (newer than your engine)"):"")));
+            b.AppendLine(L.T("CLI 预览版    ","CLI preview    ")+(String.IsNullOrEmpty(Preview)?L.T("未获取","Unavailable"):Preview)+
+                (!PreviewCompared||PreviewIssues==null?L.T("  ·  尚未比对","  ·  Not compared"):PreviewIssues.Length==0?
+                 L.T("  ·  所查公开接口齐全，未安装","  ·  Required public calls found. No install."):
+                 L.T("  ·  仅供关注  ","  ·  Watch  ")+Names(PreviewIssues)));
+            if(NewRelease)b.AppendLine(L.T("这里比较的是 Codex 版本号。仅凭版本差异，无须升级 DeskRewind。","A newer Codex CLI release alone doesn’t require a DeskRewind update."));
             b.AppendLine(L.T("桌面相关公告    ","Desktop news    ")+(AppEntry==""?L.T("未能获取","Unavailable"):AppEntry));
             if(News)b.AppendLine(L.T("与上次相比，官方发布记录有更新。","Release notes have changed since the last check."));
             if(!ReleaseOk||!FeedOk)b.AppendLine(L.English?"Couldn’t retrieve "+(!ReleaseOk&&!FeedOk?"GitHub releases or the official changelog":!ReleaseOk?"GitHub releases":"the official changelog")+". Check your connection and try again.":"本次未完整获取"+(!ReleaseOk?" GitHub 发布信息":"")+(!FeedOk?" 官方更新日志":"")+"，联网后可重试。");
             b.AppendLine(L.T("公开协议    ","Public API    ")+(!PublicCompared?L.T("尚未完成核对","Not checked yet"):PublicIssues.Length==0?L.T("所检常用接口未发现缺失","All required calls were present in the checks we ran"):L.T("以下差异可能影响 DR，需复核 ","Review these changes before using affected features in DeskRewind — ")+Names(PublicIssues)));
             b.AppendLine();
-            if(!Tested)b.AppendLine(L.T("建议先核对引擎和项目归属，暂停受影响的操作，再点刷新复查。","Pause affected work, check the engine and project assignments, then refresh to test again."));
-            else if(PublicIssues.Length>0)b.AppendLine(L.T("建议先保留本机版本，确认差异后再升级。","Keep your current version until you’ve reviewed the differences."));
             b.AppendLine(L.T("桌面版内置引擎与公开 CLI 分开发布。公开协议不覆盖全部实验接口，新版项目交接仍需安装后验证。","The desktop engine and CLI ship separately. The public API doesn’t cover every experimental feature. Check project handoff again after upgrading."));
             b.AppendLine(L.T("检查不发送消息、不验证账号或浏览器、不自动升级。","This check won’t send messages, test your sign-in or browser, or install updates."));
             return b.ToString();

@@ -11,6 +11,12 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace DeskRewind
 {
+    internal sealed partial class Chat
+    {
+        internal int SavedCaret=-1,SavedSelection;
+        internal double DraftScroll;
+    }
+
     internal sealed partial class Studio
     {
         private bool starting;
@@ -28,7 +34,7 @@ namespace DeskRewind
             {
                 if(pipe!=null){
                     var prev=pipe;pipe=null;prev.Dispose();
-                    catalog.Clear();recent.Clear();warm.Clear();nextIndex=null;progressIndex.Clear();
+                    catalog.Clear();recent.Clear();warm.Clear();fragments.Clear();nextIndex=null;progressIndex.Clear();
                     prefs=new ViewState();settings=null;restoreWarning=()=>"";savedView="";RenderLibrary();
                 }
                 if(!preview)Directory.CreateDirectory(ViewState.Root);
@@ -49,6 +55,7 @@ namespace DeskRewind
                 loggedIn=account!=null;
                 string plan=account.S("planType");
                 string identity=account.S("email");
+                BindSidebarIdentity(account);
                 // Never persist raw account identifiers.
                 settings=preview?null:ViewState.PathFor(identity);
                 LoadFocus(settings);
@@ -103,6 +110,7 @@ namespace DeskRewind
         }
         private void Offline(string reason)
         {
+            ClearCloudSession();
             connected=false;loggedIn=false;foreach(var x in tabs)PauseQueue(x);
             ClearQuota(L.State("尚未连接","Not connected"));
             Txt("Account").Text=L.T("未连接","Offline");accountSummary=()=>L.Relabel(reason);Txt("Health").Text=L.T("请检查官方 Codex CLI","Check your Codex CLI installation");
@@ -131,9 +139,11 @@ namespace DeskRewind
         private async Task<bool> LoadIndex(bool append)
         {
             int token=++indexGeneration;
+            explicitIndexToken=token;
             try{
                 var r=await Api.Index(pipe,append?nextIndex:null,Query);
                 if(token!=indexGeneration||shutting)return false;
+                localIndexPaged=append;
                 if(!append)recent.Clear();
                 nextIndex=r.S("nextCursor");
                 foreach(var item in r.Rows("data"))
@@ -148,6 +158,7 @@ namespace DeskRewind
                 }
                 Repaint();return true;
             }catch(Exception e){if(token==indexGeneration)Message(Json.Error(e));return false;}
+            finally{if(explicitIndexToken==token)explicitIndexToken=0;}
         }
         private void Remember(Chat t)
         {
@@ -168,10 +179,11 @@ namespace DeskRewind
         private bool MakeRoom()
         {
             if(tabs.Count<6)return true;
-            var candidate=warm.Concat(tabs).FirstOrDefault(t=>tabs.Contains(t)&&t!=active&&!t.New&&!t.Busy&&!t.HasQueue&&!Pasting(t)&&!t.Reading&&t.Draft==""&&t.Image==""&&t.Notice=="");
+            var candidate=warm.Concat(tabs).FirstOrDefault(t=>tabs.Contains(t)&&t!=active&&!t.New&&!t.Busy&&!t.HasQueue&&!Pasting(t)&&!t.Reading&&!t.HasDraft&&t.Notice=="");
             if(candidate==null){Message(L.T("六个工位都有任务或草稿。请先收起一个空闲工位。","All six tabs have work in progress or drafts. Close an idle tab first."));return false;}
             tabs.Remove(candidate);return true;
         }
+        private readonly List<KeyValuePair<Chat,Transcript.Fragment>> fragments=new List<KeyValuePair<Chat,Transcript.Fragment>>();
         private void Touch(Chat t)
         {
             warm.Remove(t);warm.Add(t);
@@ -179,7 +191,20 @@ namespace DeskRewind
             {
                 var victim=warm.FirstOrDefault(x=>!tabs.Contains(x)&&!x.Busy&&!x.Reading);
                 if(victim==null)break;
+                if(victim.Ready&&!victim.New&&victim.View!=null){
+                    Remember(victim);
+                    var slice=victim.View.Excerpt();
+                    if(slice!=null){
+                        fragments.Add(new KeyValuePair<Chat,Transcript.Fragment>(victim,slice));
+                        if(fragments.Count>16)fragments.RemoveAt(0);
+                    }
+                }
                 victim.View=null;victim.Ready=false;victim.More=null;warm.Remove(victim);
+            }
+            int index=fragments.FindIndex(x=>x.Key==t);
+            if(index>=0){
+                if(t.View==null&&!t.Ready)t.View=fragments[index].Value.Preview();
+                fragments.RemoveAt(index);
             }
         }
         internal void Select(Chat t)
@@ -189,9 +214,16 @@ namespace DeskRewind
             if(!tabs.Contains(t)){if(!MakeRoom())return;tabs.Add(t);}
             CloseProgress();
             if(active!=t)Remember(active);
+            if(active!=null){
+                active.SavedCaret=Draft.SelectionStart;active.SavedSelection=Draft.SelectionLength;
+                active.DraftScroll=Draft.VerticalOffset;
+            }
             CloseMentions();active=t;t.Notice="";FollowProject(t);
             Touch(t);
-            editing=true; Draft.Text=t.Draft; Draft.CaretIndex=Draft.Text.Length;editing=false;
+            editing=true;Draft.Text=t.Draft;
+            int caret=t.SavedCaret<0?Draft.Text.Length:Math.Min(t.SavedCaret,Draft.Text.Length);
+            Draft.Select(caret,Math.Min(t.SavedSelection,Draft.Text.Length-caret));
+            Draft.ScrollToVerticalOffset(t.DraftScroll);editing=false;
             if(t.View==null)t.View=new Transcript();
             body.Child=t.View;
             Repaint();
@@ -207,11 +239,17 @@ namespace DeskRewind
             string anchor;
             if(t.Ready)anchor=t.View.Anchor();else prefs.Anchors.TryGetValue(t.Id,out anchor);
             string goal=Transcript.AnchorKey(anchor);
+            var previous=t.View;
+            int previousNav=previous.Navigation;
+            var service=pipe;
             t.Reading=true;t.Detail=older?L.State("读取上文…","Loading earlier messages…"):L.State("读取消息…","Loading chat…");
             if(t==active)Message(t.Detail);Header();
             try
             {
                 var view=older?t.View:new Transcript();
+                if(view.History==null)view.History=new HistoryReader(t.Id,(method,args)=>service.Call(method,args,60000));
+                bool published=older;
+                int nav=view.Navigation;
                 bool serverBusy=false;
                 if(t.Unknown){
                     var metadata=await pipe.Call("thread/read",new{threadId=t.Id,includeTurns=false});
@@ -221,28 +259,44 @@ namespace DeskRewind
                 string cursor=older?t.More:null;
                 int depth=0;
                 do{
-                    var r=await Api.History(pipe,t.Id,cursor,5);
-                    if(t.Revision!=rev||shutting)return;
+                    var packet=await view.History.Read(cursor);
+                    if(t.Revision!=rev||shutting||pipe!=service)return;
+                    var r=packet.Raw;
+                    ReconcileDelivery(t,r);
                     if(depth==0&&!older)t.External=serverBusy||r.Rows("data").FirstOrDefault().S("status")=="inProgress";
-                    var turns=await Task.Run(()=>Json.Turns(r));
-                    if(t.Revision!=rev||shutting)return;
-                    if(!older&&depth==0)t.ObserveHistory(turns.LastOrDefault());
-                    view.PrependTurns(turns);
+                    if(!older&&depth==0)t.ObserveHistory(packet.Turns.LastOrDefault());
+                    view.PrependTurns(packet.Turns,packet);
                     cursor=r.S("nextCursor");depth++;
-                }while(!older&&goal!=null&&!view.ContainsKey(goal)&&!String.IsNullOrEmpty(cursor)&&depth<6);
+                    if(!published){
+                        bool moved=previous.Navigation!=previousNav;
+                        if(moved){anchor=previous.Anchor();goal=Transcript.AnchorKey(anchor);}
+                        // A saved excerpt or a visible prior view stays in place
+                        // until we can put the same line back underneath it.
+                        bool keep=goal!=null&&!view.ContainsKey(goal)&&previous.ContainsKey(goal);
+                        if(keep&&depth<6&&cursor!="")continue;
+                        if(keep&&moved){
+                            t.Detail=L.State("已保留当前位置，点重新读取可重试","Reading position kept. Reload to retry.");
+                            return;
+                        }
+                        view.Restore(anchor);nav=view.Navigation;
+                        t.View=view;published=true;
+                        if(t==active)Ui<Border>("Body").Child=view;
+                    }
+                    t.Ready=true;t.More=cursor;
+                    if(older||goal==null||view.ContainsKey(goal))break;
+                    // Yield to layout and input before fetching another page.
+                    await Dispatcher.Yield(DispatcherPriority.Background);
+                    if(view.Navigation!=nav){goal=null;break;}
+                }while(cursor!=""&&depth<6);
                 if(!older)
                 {
-                    if(t.Ready)anchor=t.View.Anchor();
-                    t.View=view;
-                    if(t==active)Ui<Border>("Body").Child=view;
-                    view.Restore(anchor);
                     if(!t.External){
                         if(t.Unknown)t.Attached=false;
                         t.Unknown=false;
                     }
                 }
-                t.Ready=true;t.More=cursor;
-                t.Detail=!older&&goal!=null&&!view.ContainsKey(goal)?L.State("继续加载上文可查找旧位置","Load earlier messages to find your saved position"):t.External?L.State("上次任务可能未结束","The last task may still be running"):"";
+                bool pending=Transcript.AnchorKey(view.Anchor())!=null&&!view.ContainsKey(Transcript.AnchorKey(view.Anchor()));
+                t.Detail=pending?(cursor!=""?L.State("点「加载上文」继续找回原位","Load earlier messages to find your saved position"):L.State("未找到旧位置，显示最新消息","Saved position unavailable. Showing latest messages.")):t.External?L.State("上次任务可能未结束","The last task may still be running"):"";
                 if(t==active)Message(t.External?L.T("检测到未结束的记录。请核对原任务，发送前将确认并行风险。","This chat may still be active elsewhere. Check the task before sending. We’ll ask before you continue."):
                     older?L.T("已加载上文，阅读位置保留。","Earlier messages loaded. You’re still where you left off."):L.T("正在浏览本机历史   ·   首次发送前会确认是否接手","Browsing local history. We’ll ask before you send the first message from here."));
             }
@@ -256,21 +310,15 @@ namespace DeskRewind
         }
         private void CreateDraft(string folder,string projectId)
         {
+                var project=projects.Find(projectId);
+                if(projectId!=""&&(project==null||project.ServerId=="")){
+                    Message(L.T("未能确认项目，请先刷新列表。","Refresh the list to verify this project."));return;
+                }
                 if(!MakeRoom())return;
                 var t=new Chat("new-"+Guid.NewGuid().ToString("N"),""){Folder=folder,ParentFolder=DefaultParent,Ready=true,View=new Transcript()};
-                if(projectId!=""){
-                    prefs.LocalTeams[t.Id]=projectId;
-                    var project=projects.Find(projectId);
-                    t.DraftProjectId=project==null?"":project.ServerId;
-                }
-                t.View.AppendCaption("intro","system",()=>L.T("在这里写下第一个任务，或添加一张参考图。","Write your first message or attach a reference image."));
+                t.DraftProject=project;
+                t.View.AppendCaption("intro","system",()=>L.T("写下第一个任务，也可以把文件拖到这里。","Write your first message or drop files here."));
                 Select(t);Draft.Focus();
-        }
-        private void SelectImage()
-        {
-            var t=active;if(t==null)return;
-            var dialog=new Microsoft.Win32.OpenFileDialog{Title=L.T("附上本机图片","Attach an image"),Filter=L.T("图片|*.png;*.jpg;*.jpeg;*.webp","Images|*.png;*.jpg;*.jpeg;*.webp"),Multiselect=false};
-            if(dialog.ShowDialog(window)==true){ReplaceAttachment(t,dialog.FileName);Header();}
         }
         private void Customize(Chat t)
         {

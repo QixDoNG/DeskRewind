@@ -55,6 +55,11 @@ namespace DeskRewind
         private void SetupProjects()
         {
             B("Projects").Click+=delegate{SwitchLibrary(true);};
+            B("CollapseProjects").Click+=delegate{
+                if(!prefs.Projects||Query!="")return;
+                expanded.Clear();fullLists.Clear();RenderLibrary();
+                Ui<ScrollViewer>("ProjectScroll").ScrollToTop();
+            };
             B("Recents").Click+=delegate{SwitchLibrary(false);};
         }
         private void SwitchLibrary(bool tree)
@@ -63,20 +68,37 @@ namespace DeskRewind
             if(Query!="")Ui<TextBox>("Search").Clear();
             if(tree&&active!=null)FollowProject(active);
             Ui<ScrollViewer>("ProjectScroll").ScrollToTop();
-            RenderLibrary();Persist();
+            RenderLibrary();Persist();QueueLocalRefresh();RequestCloud(false);
+        }
+        private static async Task<List<Map>> ServerProjects(Pipe service)
+        {
+            var list=new List<Map>();
+            if(service==null)return list;
+            string cursor=null;
+            var seen=new HashSet<string>();
+            try{
+                do{
+                    var page=await service.Call("project/list",new{limit=100,cursor=cursor},5000);
+                    list.AddRange(page.Rows("data"));cursor=page.S("nextCursor");
+                    if(cursor!=""&&!seen.Add(cursor))return new List<Map>();
+                }while(cursor!="");
+                return list;
+            }catch{return new List<Map>();}
         }
         private async Task<bool> RefreshProjects()
         {
             loadedTools=null;
             int generation=++projectGeneration;
+            var listings=ServerProjects(pipe);
             var snapshot=await Task.Run(()=>ProjectCatalog.Load());
+            snapshot.IncludeServerProjects(await listings);
             if(shutting||generation!=projectGeneration)return false;
             projects=snapshot;projectExtras.Clear();loadedGroups.Clear();treeHeads.Clear();teamButtons.Clear();roomSignature="";
             if(progressOpen&&!showActivity&&!showWall)DrawFocus();
             if(active!=null)expanded.Add(TeamKey(active));
             bool ok=await LoadIndex(false);
             if(ok&&!shutting&&generation==projectGeneration)await RefreshOpenProjects(generation);
-            if(ok&&prefs.Projects)foreach(var p in projects.Items.Where(x=>expanded.Contains("p:"+x.Id)))LoadGroup(p);
+            if(ok&&prefs.Projects)foreach(var p in projects.Items.Concat(projects.Additional).Where(x=>expanded.Contains("p:"+x.Id)))LoadGroup(p);
             return ok;
         }
         private async Task RefreshOpenProjects(int generation)
@@ -84,7 +106,7 @@ namespace DeskRewind
             var ids=tabs.Where(t=>!t.New&&!t.Busy&&!recent.Contains(t)).Select(t=>t.Id).ToArray();
             if(ids.Length==0||pipe==null)return;
             try{
-                var r=await pipe.Call("thread/list",new{includedThreadIds=ids,limit=ids.Length,useStateDbOnly=true});
+                var r=await pipe.Call("thread/list",new{includedThreadIds=ids,limit=ids.Length,useStateDbOnly=true,currentAccountOnly=true});
                 if(shutting||generation!=projectGeneration)return;
                 foreach(var item in r.Rows("data"))if(ids.Contains(item.S("id")))IndexChat(item);
                 Repaint();
@@ -92,7 +114,7 @@ namespace DeskRewind
         }
         private Chat IndexChat(Map item)
         {
-            string id=item.S("id");if(id=="")return null;
+            string id=item.S("id");if(id==""||(CreatingLocalThread()&&!catalog.ContainsKey(id)))return null;
             Chat t;
             if(!catalog.TryGetValue(id,out t))catalog[id]=t=new Chat(id,Json.Title(item));
             t.ObserveIndex(item);
@@ -110,18 +132,25 @@ namespace DeskRewind
         }
         private ProjectInfo Official(Chat t)
         {
+            if(t.New&&t.DraftProject!=null)return CurrentProject(t.DraftProject);
             if(projects.Conflict(t.Id,t.ServerProject))return null;
             if(t.ServerProject!=""||projects.HasAssignment(t.Id)||projects.IsProjectless(t.Id))
                 return projects.Match(t.Id,t.ServerProject,null);
             string own;
             if(prefs.LocalTeams.TryGetValue(t.Id,out own)&&projects.Find(own)!=null)return projects.Find(own);
-            return t.Standalone?null:projects.Match(t.Id,t.ServerProject,t.Folder);
+            if(t.Standalone)return null;
+            var match=projects.Match(t.Id,t.ServerProject,t.Folder);
+            if(match!=null||IsConversationFolder(WorkspacePath(t.Folder)))return match;
+            return projects.ExactAdditionalRoot(t.Folder);
         }
         private string MembershipLabel(Chat t)
         {
+            if(t.New&&t.DraftProject!=null)return t.DraftProject.Name+(CurrentProject(t.DraftProject)==null?
+                L.T(" · 请重新选择"," · Select again"):L.T(" · 新建到项目"," · New in project"));
+            if(t.New&&t.Folder!="")return L.T("不加入项目 · 使用已有目录","No project · Existing folder");
             string label=TeamLabel(t);
             if(t.ServerProject!=""||projects.HasAssignment(t.Id)||Official(t)==null)return label;
-            if(prefs.LocalTeams.ContainsKey(t.Id))return label+(t.New?L.T(" · 新建到项目"," · New in project"):L.T(" · 本机分组"," · Local group"));
+            if(prefs.LocalTeams.ContainsKey(t.Id))return label+L.T(" · 本机分组"," · Local group");
             return label+L.T(" · 按目录显示"," · Folder match");
         }
         // Codex can generate either a default name or a title-derived name
@@ -142,7 +171,7 @@ namespace DeskRewind
         {
             var p=Official(t);
             if(p!=null)return "p:"+p.Id;
-            if(projects.Conflict(t.Id,t.ServerProject)||projects.HasAssignment(t.Id))return "single:"+t.Id;
+            if(t.New&&t.DraftProject!=null||projects.Conflict(t.Id,t.ServerProject)||projects.HasAssignment(t.Id))return "single:"+t.Id;
             if(t.ServerProject!="")return "id:"+t.ServerProject;
             string dir=WorkspacePath(t.Folder);
             if(dir==null||t.Standalone||projects.IsProjectless(t.Id)||IsConversationFolder(dir))return "single:"+t.Id;
@@ -274,7 +303,7 @@ namespace DeskRewind
                 if(project.Roots.Length>0)queries.Add(new Map{{"cwd",project.Roots}});
                 if(project.ServerId!="")queries.Add(new Map{{"projectId",project.ServerId}});
                 foreach(var q in queries){
-                    q["limit"]=100;q["useStateDbOnly"]=true;q["sortKey"]="updated_at";q["sortDirection"]="desc";
+                    q["limit"]=100;q["useStateDbOnly"]=true;q["currentAccountOnly"]=true;q["sortKey"]="updated_at";q["sortDirection"]="desc";
                     var cursors=new HashSet<string>();
                     do{
                         var results=await service.Call("thread/list",q);
@@ -302,6 +331,9 @@ namespace DeskRewind
             if(folders.Length==0&&fallback!=null&&!fallback.Standalone)folders=new[]{fallback.Folder};
             if(folders.Length==0){CreateDraft("",id);return;}
             Action<string> open=folder=>{
+                if(project!=null&&CurrentProject(project)!=project){
+                    Message(L.T("项目列表有变化，请重新选择。","The project list changed. Choose the project again."));return;
+                }
                 var path=WorkspacePath(folder);
                 if(path==null||!Directory.Exists(path)){Message(L.T("工作目录不可用，请检查项目路径。","Folder unavailable. Check the project path."));return;}
                 CreateDraft(path,id);
@@ -318,6 +350,8 @@ namespace DeskRewind
         private void LibraryStyle()
         {
             bool tree=prefs.Projects&&Query=="";
+            Display(B("CollapseProjects"),tree);
+            B("CollapseProjects").IsEnabled=expanded.Any(k=>!IsSingle(k));
             if(showingTree!=tree){
                 Ui<StackPanel>("Library").Children.Clear();rows.Clear();showingTree=tree;
             }
@@ -331,19 +365,26 @@ namespace DeskRewind
             var list=Ui<StackPanel>("Library");int index=0;
             Action<UIElement> show=e=>Place(list,index++,e);
             var groups=recent.Concat(tabs).Concat(projectExtras).Distinct().GroupBy(TeamKey).ToDictionary(g=>g.Key,g=>g.ToList());
-            var keys=projects.Items.Select(x=>"p:"+x.Id).Concat(groups.Keys).Distinct().ToArray();
+            // Never interleave directory headers with standalone chat titles.
+            var keys=projects.Items.Select(x=>"p:"+x.Id).Concat(groups.Keys).Distinct()
+                .OrderBy(k=>IsSingle(k)?2:k.StartsWith("p:",StringComparison.Ordinal)?0:1).ToArray();
+            int projectCount=keys.Count(k=>k.StartsWith("p:",StringComparison.Ordinal));
             int grouped=keys.Count(k=>!IsSingle(k));
-            Txt("Count").Text=projects.Items.Count>0?L.Count(projects.Items.Count," 个项目","project"):grouped>0?L.Count(grouped," 组","group"):L.Count(keys.Length," 条对话","chat");
+            Txt("Count").Text=projectCount>0?L.Count(projectCount," 个项目","project"):grouped>0?L.Count(grouped," 组","group"):L.Count(keys.Length," 条对话","chat");
             foreach(var key in keys){
                 List<Chat> seats;
                 if(!groups.TryGetValue(key,out seats))seats=new List<Chat>();
                 var project=key.StartsWith("p:",StringComparison.Ordinal)?projects.Find(key.Substring(2)):null;
+                if(seats.Count>ProjectPreviewCount&&active!=null&&active.New&&seats.Remove(active))seats.Insert(0,active);
                 var first=seats.FirstOrDefault();
                 if(project==null&&first==null)continue;
-                if(IsSingle(key)){show(ProjectChat(first,false));continue;}
+                if(IsSingle(key))continue;
                 var title=project!=null?project.Name:TeamLabel(first);
                 bool open=expanded.Contains(key),current=seats.Contains(active);
-                DockPanel cached;var stamp=Tuple.Create(title,open,current,seats.Count,first,connected,project);
+                FocusNote note;
+                bool starred=notes.TryGetValue(key,out note)&&!note.Paused&&note.Priority;
+                int needs=seats.Count(c=>c.Prompts.Count!=0||c.QueuePaused&&c.HasQueue||c.Unknown||c.Notice!=""&&!c.Completed&&!c.Live);
+                DockPanel cached;var stamp=Tuple.Create(title,open,current,seats.Count,first,connected,project,Tuple.Create(starred,needs));
                 if(treeHeads.TryGetValue(key,out cached)&&stamp.Equals(cached.DataContext)){
                     show(cached);
                 }else{
@@ -351,7 +392,7 @@ namespace DeskRewind
                 if(Trackable(key))AttachFocusMenu(head,key,title);
                 Button add=null;add=FlatButton(delegate{NewInProject(project,first,add);});
                 add.Content="＋";add.Padding=new Thickness(6,2,6,2);add.ToolTip=L.T("在此项目中新建对话","Start a chat in this project");add.IsEnabled=connected;
-                if(key.StartsWith("id:",StringComparison.Ordinal)){
+                if(key.StartsWith("id:",StringComparison.Ordinal)||project!=null&&project.ServerId==""){
                     add.IsEnabled=false;add.ToolTip=L.T("这个项目尚未匹配到本机目录，请在官方 Codex 新建，或先刷新。","No local folder matches this project. Refresh or start a new chat in the Codex app.");
                 }
                 DockPanel.SetDock(add,Dock.Right);head.Children.Add(add);
@@ -365,11 +406,23 @@ namespace DeskRewind
                 var line=new DockPanel();
                 var count=Text(seats.Count.ToString(),11,"#525B6F");count.Margin=new Thickness(4,0,1,0);
                 DockPanel.SetDock(count,Dock.Right);line.Children.Add(count);
+                if(needs>0){
+                    var attention=Text("! "+needs,11,"#9D321E");
+                    attention.ToolTip=L.T("需要处理的对话","Chats needing attention");
+                    attention.Margin=new Thickness(3,0,1,0);
+                    DockPanel.SetDock(attention,Dock.Right);line.Children.Add(attention);
+                }
                 var glyph=Text(open?"−":"+",12,"#23354F");glyph.HorizontalAlignment=HorizontalAlignment.Center;
                 line.Children.Add(new Border{Child=glyph,Background=Brushes.White,BorderBrush=Paint("#9096A3"),BorderThickness=new Thickness(1),Width=14,Height=14,Margin=new Thickness(0,0,6,0)});
                 var icon=new System.Windows.Shapes.Path{Data=Geometry.Parse(open?"M0,2 L6,2 8,4 15,4 15,6 18,6 15,15 0,15Z M0,15 L3,6 15,6":"M0,2 L6,2 8,4 16,4 16,15 0,15Z M0,5 L15,5"),
                     Fill=Paint(open?"#FFDB77":"#FFCD55"),Stroke=Paint("#94621C"),StrokeThickness=1,Width=19,Height=16,Margin=new Thickness(0,0,5,0)};
                 line.Children.Add(icon);
+                if(project==null&&key.StartsWith("dir:",StringComparison.Ordinal)){
+                    var folder=Text(L.T("目录","Folder"),10.5,"#7C6542");folder.Margin=new Thickness(3,0,2,0);
+                    DockPanel.SetDock(folder,Dock.Right);line.Children.Add(folder);
+                    add.ToolTip=L.T("使用此目录，不加入项目","Use this folder without joining a project");
+                }
+                if(starred){var star=Text("★ ",12,"#9A6013");line.Children.Add(star);}
                 var name=Text(title,13,current?TeamTone(key):"#21273C");name.FontWeight=FontWeights.SemiBold;
                 line.Children.Add(name);toggle.Content=line;head.Children.Add(toggle);treeHeads[key]=head;show(head);
                 }
@@ -397,6 +450,7 @@ namespace DeskRewind
                     show(more);
                 }
             }
+            ShowRecentSection(show,true);
             if(!String.IsNullOrEmpty(nextIndex)){
                 if(moreProjects==null)moreProjects=ButtonFor(L.T("加载更多对话  ↓","More chats  ↓"),async delegate{await LoadIndex(true);});show(moreProjects);
             }
@@ -424,7 +478,7 @@ namespace DeskRewind
                 mark.Margin=new Thickness(4,0,0,0);DockPanel.SetDock(mark,Dock.Right);line.Children.Add(mark);
             }
             line.Children.Add(new Border{Background=Paint(Tone(entry)),Width=7,Height=12,Margin=new Thickness(0,0,7,0)});
-            line.Children.Add(Text(Label(entry),12.5,current?"#FFFFFF":"#232B42"));b.Content=line;b.Tag=stamp;treeRows[entry]=b;return b;
+            line.Children.Add(Text(Label(entry),12.5,current?"#FFFFFF":"#232B42"));b.Content=line;b.Tag=stamp;b.DataContext=entry;treeRows[entry]=b;return b;
         }
     }
 }

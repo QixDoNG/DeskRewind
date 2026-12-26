@@ -4,19 +4,32 @@
 
 ## Switch chats without losing your train of thought.
 
-DeskRewind Studio keeps up to six local Codex conversations open on Windows. Switch back to a loaded chat without fetching its history again. Your reading position and unfinished message stay with that chat.
+I’m a visual designer. I might be halfway through a note about lighting when I need to check the timing in another Codex chat. On my Windows desktop, five window previews could all say “ChatGPT.” Even a chat I’d already opened sometimes reloaded after sitting idle and dropped me several screens above the line I wanted. By the time I found it, I’d lost the thought.
+
+**DeskRewind keeps up to six local Codex chats open in numbered tabs.** Press **Ctrl + 1–6** to get back to a loaded conversation with its own scroll position, draft and selection. It uses your installed Codex agent and settings.
 
 **Enter adds a new line. Ctrl + Enter sends.** Write the whole question in the chat box, including a list of changes or a few paragraphs of context. No need to draft in Notepad to avoid sending halfway through. While a task runs, **Ctrl + Shift + Enter** queues a follow-up.
 
-**[Download for Windows](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip)** · [0.5.0 public preview](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.5.0-preview) · Windows 10 / 11 · English and Simplified Chinese · [MIT](LICENSE)
+**[Download for Windows](https://github.com/QixDoNG/DeskRewind/releases/download/v0.6.2-preview/DeskRewind-Studio-0.6.2-windows.zip)** · [0.6.2 public preview](https://github.com/QixDoNG/DeskRewind/releases/tag/v0.6.2-preview) · Windows 10 / 11 · English and Simplified Chinese · [MIT](LICENSE)
 
-**0.5.0 is unsigned.** [Code signing policy](CODE_SIGNING.md) · [Privacy policy](PRIVACY.md)
+**0.6.2 is unsigned.** [Code signing policy](CODE_SIGNING.md) · [Privacy policy](PRIVACY.md)
 
 Choose **中 / EN** in the top left to switch languages without closing any chats. Studio remembers your choice.
 
 ![A draft in tab 1 survives a visit to a running animation task and a finished scene review. The user returns and completes the sentence.](docs/switch-en.gif)
 
 *Watch the draft in tab 1 as you visit tabs 3 and 4. The animation uses scripted, fictional chats. [View the full English preview](docs/studio-en.png).*
+
+## Where did that chat go?
+
+I could see a chat in the official desktop app and still come up empty when I went looking for it in Studio. I’d forgotten which conversations lived on my PC and which ones I’d started in ChatGPT.
+
+**New in 0.6.2** · [See the two kinds of chats in one sidebar](docs/recents-en.png). Look below the folders in **Projects**, or open **Recent**.
+
+- A **colored bar** opens a local Codex conversation in Studio. The sidebar can pick up new activity without reloading the page you’re reading.
+- A **blue cloud ↗** opens that specific ChatGPT conversation in your default browser. Even two chats with identical titles go to their own destinations. All six desks can stay occupied.
+
+[Link cloud titles](STUDIO.md#two-ways-to-pick-up-a-conversation) only if you want them. Studio reads the latest list page cached by the Windows desktop app. Check **Cloud** for its age. Older chats may be missing. Continue in a browser signed in to the same account.
 
 ## Find a chat, check its progress and see what you’re about to send
 
@@ -35,7 +48,7 @@ Choose **中 / EN** in the top left to switch languages without closing any chat
 ## Try it without sending a prompt
 
 1. Install and sign in to Codex on Windows. Studio uses your existing local Codex runtime and requires .NET Framework 4.8.
-2. [Download the Windows ZIP](https://github.com/QixDoNG/DeskRewind/releases/download/v0.5.0-preview/DeskRewind-Studio-0.5.0-windows.zip), [verify its checksum](docs/release.md) and extract the whole folder. Open **DeskRewind-Studio.exe**. This preview is unsigned.
+2. [Download the Windows ZIP](https://github.com/QixDoNG/DeskRewind/releases/download/v0.6.2-preview/DeskRewind-Studio-0.6.2-windows.zip), [verify its checksum](docs/release.md) and extract the whole folder. Open **DeskRewind-Studio.exe**. This preview is unsigned.
 3. Pick a conversation from **Recent**. Scroll up and type a few words without sending. Open another chat. Press **Ctrl + 1** to return to the first tab.
 
 First loads, manual refreshes and reopening a closed chat can still take time. Drafts and queued messages stay in memory until you quit. Save important text before closing the app.
@@ -54,7 +67,7 @@ Right-click a desk to choose a tool for design, coding, research, writing or med
 
 ## Before you send
 
-Studio is an independent client for the local Codex app server. It uses your existing account, workspace and permissions. Sending a prompt can run commands, change files and consume quota. Keep one client writing to a conversation at a time. Desktop-only integrations, browser access and ordinary ChatGPT history are outside the core switching workflow. [Data and permissions](SECURITY.md)
+Studio is an independent client for the local Codex app server. It uses your existing account, workspace and permissions. Sending a prompt can run commands, change files and consume quota. Keep one client writing to a conversation at a time. Some integrations depend on the official desktop app. Cloud chat bodies stay outside Studio. [Data and permissions](SECURITY.md)
 
 ## Build from source
 
@@ -69,7 +82,7 @@ Run PowerShell in a Windows checkout with .NET Framework 4.8. The offline suite 
 
 ## Thank you, and an invitation
 
-I started DeskRewind because sometimes I’d switch chats just to check on a task, and by the time the conversation loaded, I’d forgotten how I wanted to finish my sentence.
+I wanted to keep the Codex agent I already liked and change the part I kept tripping over every day.
 
 Thank you to everyone who shared their work and wrote about the rough edges. From telling similar windows apart to finding my place in a long reply, I learned from [the projects and people who came before us](THANKS.md).
 

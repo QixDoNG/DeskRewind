@@ -12,11 +12,20 @@ namespace DeskRewind
     {
         internal string Id,Status;
         internal long Elapsed;
-        internal readonly Dictionary<string,int> ToolCounts=new Dictionary<string,int>();
-        internal void RecordTools(string key,int count)
+        private readonly Dictionary<string,Func<string>> tools=new Dictionary<string,Func<string>>();
+        internal Func<string> Caption(string key)
         {
-            ToolCounts[key]=count;
-            Items.Add(Tuple.Create(key,"tool",ToolSummary(count)));
+            Func<string> label;tools.TryGetValue(key,out label);return label;
+        }
+        internal void RecordTools(string key,List<string> actions)
+        {
+            int count=actions.Count;
+            var grouped=actions.GroupBy(a=>a).Select(g=>new{Kind=g.Key,Count=g.Count()}).ToArray();
+            Func<string> caption=()=>ToolSummary(count)+"   ·   "+String.Join("   ",grouped.Select(g=>
+                (g.Kind=="commandExecution"?L.T("命令","Command"):g.Kind=="fileChange"?L.T("文件","File"):
+                 g.Kind=="webSearch"?L.T("搜索","Search"):g.Kind=="mcpToolCall"?"MCP":L.T("工具","Tool"))+" × "+g.Count));
+            tools[key]=caption;
+            Items.Add(Tuple.Create(key,"tool",caption()));
         }
         internal static string ToolSummary(int count)
         {
@@ -125,18 +134,19 @@ namespace DeskRewind
             foreach(var turn in result.Rows("data").Reverse()){
                 var page=new DisplayTurn{Id=turn.S("id"),Status=turn.S("status"),Elapsed=DisplayTurn.Seconds(turn)};
                 turns.Add(page);
-                int n=0,actions=0;
+                int n=0;
+                var actions=new List<string>();
                 foreach(var item in turn.Rows("items")){
-                    if(ActionItem(item.S("type")))actions++;
+                    if(ActionItem(item.S("type")))actions.Add(item.S("type"));
                     var line=Message(item,page.Id+"-"+(++n));
                     if(line==null)continue;
-                    if(actions>0){
+                    if(actions.Count>0){
                         page.RecordTools(page.Id+"-tools-"+n,actions);
-                        actions=0;
+                        actions.Clear();
                     }
                     page.Items.Add(line);
                 }
-                if(actions>0)page.RecordTools(page.Id+"-tools",actions);
+                if(actions.Count>0)page.RecordTools(page.Id+"-tools",actions);
             }
             return turns;
         }
